@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Sequence
 
 import numpy as np
 from sklearn.model_selection import (
@@ -13,6 +13,8 @@ from sklearn.model_selection import (
     LeaveOneGroupOut,
     StratifiedGroupKFold,
 )
+
+from .features import FeatureRecord
 
 
 ACTIVITY_LABELS = ("Jump", "sit", "stand", "walk", "fall")
@@ -135,7 +137,7 @@ def _fold_report(
 
     report = []
     all_indices = set(range(len(index)))
-    seen_test_recordings: set[str] = set()
+    seen_test_recordings: set[tuple[str, str]] = set()
 
     for fold_number, test_array in enumerate(test_indices, start=1):
         test_array = np.asarray(test_array, dtype=int)
@@ -148,8 +150,8 @@ def _fold_report(
         train_fall, train_non_fall, train_packets = _counts(train_rows)
         test_fall, test_non_fall, test_packets = _counts(test_rows)
 
-        train_recording_ids = {row.recording_id for row in train_rows}
-        test_recording_ids = {row.recording_id for row in test_rows}
+        train_recording_ids = {(row.participant_id, row.recording_id) for row in train_rows}
+        test_recording_ids = {(row.participant_id, row.recording_id) for row in test_rows}
         train_participants = {row.participant_id for row in train_rows}
         test_participant_set = set(test_participants)
 
@@ -238,3 +240,115 @@ def validate_recording_label(index_row: RecordingIndex) -> bool:
     if index_row.binary_label not in (0, 1):
         return False
     return binary_label(index_row.activity) == index_row.binary_label
+
+
+@dataclass(frozen=True)
+class ParticipantSplit:
+    """One participant-aware train/test split aligned to FeatureRecord rows."""
+
+    fold_id: int
+    strategy: str
+    test_participants: tuple[str, ...]
+    train_indices: np.ndarray
+    test_indices: np.ndarray
+    train_fall_count: int
+    train_non_fall_count: int
+    test_fall_count: int
+    test_non_fall_count: int
+    train_has_both_classes: bool
+    test_has_both_classes: bool
+
+
+def build_participant_splits(
+    records: Sequence[FeatureRecord],
+    *,
+    strategy: str = "lopo",
+    n_splits: int = 5,
+    random_seed: int = 42,
+) -> list[ParticipantSplit]:
+    """Build deterministic participant-aware splits aligned to FeatureRecord rows."""
+
+    if not records:
+        raise ValueError("records cannot be empty")
+
+    supported_strategies = {"lopo", "group_kfold", "stratified_group_kfold"}
+    if strategy not in supported_strategies:
+        raise ValueError(
+            f"Unsupported strategy {strategy!r}; expected one of {sorted(supported_strategies)}"
+        )
+
+    participants = np.array([row.participant_id for row in records])
+    labels = np.array([row.binary_label for row in records], dtype=np.int64)
+    positions = np.arange(len(records))
+    participant_count = len(set(participants.tolist()))
+
+    if strategy == "lopo":
+        if participant_count < 2:
+            raise ValueError("lopo requires at least 2 participants")
+        splitter = LeaveOneGroupOut()
+    else:
+        if isinstance(n_splits, bool) or not isinstance(n_splits, int) or n_splits < 2:
+            raise ValueError("n_splits must be an integer >= 2")
+        if n_splits > participant_count:
+            raise ValueError(
+                f"n_splits ({n_splits}) cannot exceed participant count ({participant_count})"
+            )
+        if strategy == "group_kfold":
+            splitter = GroupKFold(n_splits=n_splits)
+        else:
+            splitter = StratifiedGroupKFold(
+                n_splits=n_splits,
+                shuffle=True,
+                random_state=random_seed,
+            )
+
+    splits: list[ParticipantSplit] = []
+    for fold_id, (train_idx, test_idx) in enumerate(
+        splitter.split(positions, labels, groups=participants),
+        start=1,
+    ):
+        train_indices = np.asarray(train_idx, dtype=np.int64)
+        test_indices = np.asarray(test_idx, dtype=np.int64)
+
+        train_participants = {records[int(i)].participant_id for i in train_indices}
+        test_participant_set = {records[int(i)].participant_id for i in test_indices}
+        if train_participants & test_participant_set:
+            raise RuntimeError(
+                f"{strategy} fold {fold_id} has participant overlap"
+            )
+
+        train_recordings = {
+            (records[int(i)].participant_id, records[int(i)].recording_id)
+            for i in train_indices
+        }
+        test_recordings = {
+            (records[int(i)].participant_id, records[int(i)].recording_id)
+            for i in test_indices
+        }
+        if train_recordings & test_recordings:
+            raise RuntimeError(
+                f"{strategy} fold {fold_id} has recording overlap"
+            )
+
+        train_fall = int(np.sum(labels[train_indices] == 1))
+        train_non_fall = int(np.sum(labels[train_indices] == 0))
+        test_fall = int(np.sum(labels[test_indices] == 1))
+        test_non_fall = int(np.sum(labels[test_indices] == 0))
+
+        splits.append(
+            ParticipantSplit(
+                fold_id=fold_id,
+                strategy=strategy,
+                test_participants=tuple(sorted(test_participant_set)),
+                train_indices=train_indices,
+                test_indices=test_indices,
+                train_fall_count=train_fall,
+                train_non_fall_count=train_non_fall,
+                test_fall_count=test_fall,
+                test_non_fall_count=test_non_fall,
+                train_has_both_classes=train_fall > 0 and train_non_fall > 0,
+                test_has_both_classes=test_fall > 0 and test_non_fall > 0,
+            )
+        )
+
+    return splits

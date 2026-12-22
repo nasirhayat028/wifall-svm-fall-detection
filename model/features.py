@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Sequence
+import warnings
 
 import numpy as np
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+
+from .dataset import Recording
+from .preprocessing import CsiWindow, create_sliding_windows
 
 
 @dataclass(frozen=True)
@@ -301,3 +305,94 @@ def transform_features(
     if not np.isfinite(heldout).all():
         raise ValueError("Held-out features contain NaN or infinite values")
     return scaler_pipeline.transform(heldout)
+
+
+def extract_window_features(
+    windows: Sequence[CsiWindow],
+) -> tuple[np.ndarray, np.ndarray, list[FeatureRecord]]:
+    """Extract 22-column window features, binary labels, and aligned metadata."""
+
+    if not windows:
+        raise ValueError("Window sequence cannot be empty")
+
+    rows: list[np.ndarray] = []
+    labels: list[int] = []
+    records: list[FeatureRecord] = []
+
+    for window in windows:
+        rows.append(extract_window_statistics(window.csi))
+        labels.append(window.binary_label)
+        records.append(
+            FeatureRecord(
+                participant_id=window.participant_id,
+                recording_id=window.recording_id,
+                activity=window.activity,
+                binary_label=window.binary_label,
+                source_path=window.source_path,
+                unit_start=window.start_packet,
+                unit_end=window.end_packet,
+            )
+        )
+
+    X = np.vstack(rows)
+    y = np.asarray(labels, dtype=np.int64)
+    validate_feature_matrix(X, WINDOW_FEATURE_NAMES)
+    return X, y, records
+
+
+def extract_recording_window_features(
+    recordings: Sequence[Recording],
+    *,
+    window_size: int = 50,
+    stride: int = 25,
+) -> tuple[np.ndarray, np.ndarray, list[FeatureRecord], list[str]]:
+    """Window each Recording independently and extract aligned window features.
+
+    Recordings shorter than ``window_size`` are excluded, recorded in
+    ``excluded_recordings``, and reported via a warning. Raises ``ValueError``
+    if ``window_size`` or ``stride`` is not a positive integer, if
+    ``recordings`` is empty, or if all recordings are shorter than
+    ``window_size`` (so no windows can be extracted).
+    """
+
+    if isinstance(window_size, bool) or not isinstance(window_size, int) or window_size <= 0:
+        raise ValueError("window_size must be a positive integer")
+    if isinstance(stride, bool) or not isinstance(stride, int) or stride <= 0:
+        raise ValueError("stride must be a positive integer")
+    if not recordings:
+        raise ValueError("Recordings sequence cannot be empty")
+
+    all_windows: list[CsiWindow] = []
+    excluded_recordings: list[str] = []
+
+    for rec in recordings:
+        if rec.csi.shape[0] < window_size:
+            excluded_id = f"{rec.participant_id}/{rec.activity}/{rec.recording_id}"
+            excluded_recordings.append(excluded_id)
+            warnings.warn(
+                f"Excluding short recording {excluded_id}: "
+                f"{rec.csi.shape[0]} packets < window_size {window_size}",
+                UserWarning,
+                stacklevel=2,
+            )
+            continue
+
+        windows = create_sliding_windows(
+            rec.csi,
+            participant_id=rec.participant_id,
+            recording_id=rec.recording_id,
+            activity=rec.activity,
+            source_path=rec.source_path,
+            window_size=window_size,
+            stride=stride,
+        )
+        all_windows.extend(windows)
+
+    if not all_windows:
+        raise ValueError(
+            f"No windows could be extracted: all {len(excluded_recordings)} "
+            f"recording(s) are shorter than window_size={window_size}"
+        )
+
+    X, y, records = extract_window_features(all_windows)
+    return X, y, records, excluded_recordings
