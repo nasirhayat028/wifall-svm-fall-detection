@@ -9,10 +9,8 @@ def test_project_structure_exists():
         "src/wifall_svm",
         "tests",
         "scripts",
-        "outputs/figures",
-        "outputs/metrics",
-        "report",
         "config",
+        "outputs/phase6/full",
     ):
         assert (ROOT / directory).is_dir()
 

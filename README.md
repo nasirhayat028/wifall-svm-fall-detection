@@ -1,174 +1,48 @@
-# WiFi CSI-Based Human Fall Detection Using SVM
+# WiFall SVM Model Repository
 
-This repository implements an individual machine-learning semester project for binary fall detection from recorded WiFi Channel State Information (CSI). The project is based on the WiFall dataset in `WiFall/`.
+This repository retains the original WiFall dataset, 30 trained LOPO Phase 6
+SVM artifacts, the minimum preprocessing and model-loading code, and
+configuration metadata required to reproduce and use the saved models.
 
-Fall is the positive class. Jump, walk, stand, and sit are non-fall classes.
+## Retained structure
 
-## Development status
+```text
+WiFall/
+outputs/phase6/full/
+src/wifall_svm/
+scripts/
+tests/
+config/project.toml.example
+```
 
-Phases 1–8 are implemented. The complete individual semester-project report is under `report/`.
+Fall is the positive class (`1`); Jump, sit, stand, and walk are the non-fall
+class (`0`). The 30 artifacts comprise three configurations across 10 LOPO
+outer folds:
 
-## Environment setup
+- LinearSVC on 104 raw CSI values
+- LinearSVC on 16 statistical packet features
+- Nyström approximate RBF on 16 statistical packet features
 
-Ubuntu/Linux and Python 3.11–3.14 are supported.
+LOPO fold models are held-out evaluation artifacts, not a universal deployment
+model. No calibrated probability interface is available.
+
+## Setup
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
-The pinned dependencies are:
+## Loading an artifact
 
-- NumPy 2.5.5
-- Pandas 3.1.2
-- Scikit-learn 1.10.0
-- Matplotlib 3.11.2
-- pytest 9.2.0
+```python
+import joblib
 
-## Project structure
-
-```text
-config/                 Example project configuration
-outputs/figures/        Experiment figures
-outputs/metrics/        Experiment metrics
-report/                 Report and presentation source
-scripts/                Project validation scripts
-src/wifall_svm/         Future implementation package
-tests/                  Project tests
-WiFall/                 Original read-only dataset
+artifact = joblib.load(
+    "outputs/phase6/full/models/"
+    "outer_01_ID0_linear_raw.joblib"
+)
+pipeline = artifact["pipeline"]
 ```
-
-## Configuration
-
-Copy `config/project.toml.example` to `config/project.toml` and adjust it only if needed. The template contains the dataset path, output paths, random seed, and binary class names.
-
-Do not modify or move files inside `WiFall/`.
-
-## Phase 1 validation
-
-Run:
-
-```bash
-python scripts/validate_phase1.py
-python -m pytest
-```
-
-These checks verify the project structure and that 928 CSV files remain available under `WiFall/`. They do not load, transform, or train on the dataset.
-
-## Phase 2 dataset inspection
-
-Run:
-
-```bash
-.venv/bin/python -m scripts.inspect_dataset
-```
-
-This read-only command discovers all CSV recordings and writes:
-
-- `outputs/dataset_inspection.json`
-- `outputs/dataset_inspection.md`
-
-## Phase 3 split design
-
-Run:
-
-```bash
-.venv/bin/python -m scripts.design_splits
-```
-
-This read-only command prepares binary labels, participant/activity tables, and
-participant-aware split comparisons. It writes:
-
-- `outputs/split_design.json`
-- `outputs/split_design.md`
-
-## Phase 4 CSI preprocessing investigation
-
-Run:
-
-```bash
-.venv/bin/python -m scripts.analyze_preprocessing
-```
-
-This command produces raw CSI and timestamp diagnostics plus a configurable
-50-packet/25-packet window prototype:
-
-- `outputs/preprocessing_analysis.json`
-- `outputs/preprocessing_analysis.md`
-
-## Phase 5 feature extraction
-
-Run:
-
-```bash
-.venv/bin/python -m scripts.analyze_features
-```
-
-This command analyzes raw packet, packet-statistical, and window-statistical
-representations and writes:
-
-- `outputs/feature_analysis.json`
-- `outputs/feature_analysis.md`
-
-## Phase 6 SVM training
-
-Run the bounded Phase 6 implementation:
-
-```bash
-.venv/bin/python -m scripts.train_svm_phase6
-```
-
-It uses LOPO outer folds, participant GroupKFold inner tuning, train-only
-scaling, LinearSVC baselines, and Nyström-approximate RBF. Exact RBF `SVC`
-is intentionally not launched on the full packet dataset.
-
-## Phase 7 independent evaluation
-
-Run:
-
-```bash
-.venv/bin/python -m scripts.evaluate_models
-```
-
-The command loads the saved Phase 6 artifacts and evaluates them only on their
-corresponding held-out LOPO participants. It writes metrics, predictions,
-recording aggregates, and confusion matrices under `outputs/phase7/`.
-
-## Phase 8 visualization and error analysis
-
-Run:
-
-```bash
-.venv/bin/python -m scripts.visualize_results
-.venv/bin/python -m scripts.analyze_errors
-```
-
-These commands derive charts and error tables only from existing Phase 7
-predictions. They do not retrain, retune, or change thresholds.
-
-## Phase 9 individual report
-
-The editable Markdown report is at:
-
-- `report/semester_project_report.md`
-
-Citation and provenance gaps are listed at:
-
-- `report/factual_citation_gaps.md`
-
-## Phase 10 presentation and submission
-
-Generate the presentation:
-
-```bash
-.venv/bin/python -m scripts.create_presentation
-```
-
-Phase 10 deliverables:
-
-- `presentation.pptx`
-- `presentation_guide.md`
-- `submission_checklist.md`
