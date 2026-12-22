@@ -16,6 +16,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
 from .dataset import Recording
+from .error_analysis import validate_predictions_dataframe
 from .evaluation import evaluate_baseline_predictions
 from .features import (
     FeatureRecord,
@@ -40,6 +41,7 @@ class NestedFoldTuningResult:
     candidate_scores: dict[str, float]
     train_participants: tuple[str, ...]
     inner_splits: int
+    inner_folds: list[dict]
     train_rows: int
     test_rows: int
     scaler_pipeline: Pipeline
@@ -107,7 +109,8 @@ def _score_candidate_c_inner(
     inner_splits: int,
     max_iter: int,
     random_seed: int,
-) -> float:
+    outer_test_participants: tuple[str, ...] = (),
+) -> tuple[float, list[dict]]:
     """Evaluate one candidate C using inner GroupKFold and participant-macro balanced accuracy."""
 
     unique_participants = len(set(outer_train_participants.tolist()))
@@ -119,14 +122,23 @@ def _score_candidate_c_inner(
     positions = np.arange(X_outer_train.shape[0])
 
     participant_scores: list[float] = []
-    for inner_train_idx, inner_val_idx in gkf.split(
-        positions, y_outer_train, groups=outer_train_participants
+    inner_folds_info: list[dict] = []
+    outer_test_set = set(outer_test_participants)
+
+    for inner_fold_idx, (inner_train_idx, inner_val_idx) in enumerate(
+        gkf.split(positions, y_outer_train, groups=outer_train_participants),
+        start=1,
     ):
         X_in_tr = X_outer_train[inner_train_idx]
         y_in_tr = y_outer_train[inner_train_idx]
         X_in_val = X_outer_train[inner_val_idx]
         y_in_val = y_outer_train[inner_val_idx]
+        tr_pids = sorted(set(outer_train_participants[inner_train_idx].tolist()))
         val_pids = outer_train_participants[inner_val_idx]
+        val_pids_unique = sorted(set(val_pids.tolist()))
+
+        if outer_test_set & (set(tr_pids) | set(val_pids_unique)):
+            raise RuntimeError("Outer held-out participant leaked into inner split")
 
         if len(np.unique(y_in_tr)) < 2:
             raise ValueError("Inner training fold must contain both binary classes")
@@ -145,12 +157,24 @@ def _score_candidate_c_inner(
         clf.fit(X_in_tr_scaled, y_in_tr)
         val_preds = clf.predict(X_in_val_scaled)
 
-        for pid in sorted(set(val_pids.tolist())):
+        for pid in val_pids_unique:
             mask = val_pids == pid
+            if len(np.unique(y_in_val[mask])) < 2:
+                raise ValueError(
+                    f"Inner validation participant {pid} must contain both classes (0 and 1)"
+                )
             score = float(balanced_accuracy_score(y_in_val[mask], val_preds[mask]))
             participant_scores.append(score)
 
-    return float(np.mean(participant_scores))
+        inner_folds_info.append(
+            {
+                "inner_fold": inner_fold_idx,
+                "train_participants": tr_pids,
+                "val_participants": val_pids_unique,
+            }
+        )
+
+    return float(np.mean(participant_scores)), inner_folds_info
 
 
 def tune_lopo_svm_nested(
@@ -190,10 +214,11 @@ def tune_lopo_svm_nested(
         candidate_scores: dict[str, float] = {}
         best_c = c_grid[0]
         best_score = -np.inf
+        inner_folds_info: list[dict] = []
 
         # Tie-breaking: strictly greater (>) keeps the earliest/smallest C in c_grid.
         for c_val in c_grid:
-            score = _score_candidate_c_inner(
+            score, inner_folds_info = _score_candidate_c_inner(
                 X_outer_train,
                 y_outer_train,
                 outer_train_pids,
@@ -201,6 +226,7 @@ def tune_lopo_svm_nested(
                 inner_splits=inner_splits,
                 max_iter=max_iter,
                 random_seed=random_seed,
+                outer_test_participants=split.test_participants,
             )
             candidate_scores[str(c_val)] = score
             if score > best_score:
@@ -248,6 +274,7 @@ def tune_lopo_svm_nested(
                 candidate_scores=candidate_scores,
                 train_participants=tuple(sorted(set(outer_train_pids.tolist()))),
                 inner_splits=actual_inner,
+                inner_folds=inner_folds_info,
                 train_rows=int(split.train_indices.size),
                 test_rows=int(split.test_indices.size),
                 scaler_pipeline=outer_scaler,
@@ -311,8 +338,23 @@ def compare_baseline_and_tuned(
 ) -> dict:
     """Compare Phase 6 baseline and Phase 9 tuned predictions."""
 
-    base_eval = evaluate_baseline_predictions(baseline_df)
-    tuned_eval = evaluate_baseline_predictions(tuned_df)
+    base_valid = validate_predictions_dataframe(baseline_df)
+    tuned_valid = validate_predictions_dataframe(tuned_df)
+
+    key_cols = ["participant_id", "recording_id", "unit_start", "unit_end"]
+    base_sorted = base_valid.sort_values(key_cols).reset_index(drop=True)
+    tuned_sorted = tuned_valid.sort_values(key_cols).reset_index(drop=True)
+
+    if len(base_sorted) != len(tuned_sorted):
+        raise ValueError(
+            f"Baseline ({len(base_sorted)}) and tuned ({len(tuned_sorted)}) row counts do not match"
+        )
+    for col in (*key_cols, "fold_id", "activity", "true_label"):
+        if not base_sorted[col].equals(tuned_sorted[col]):
+            raise ValueError(f"Baseline and tuned predictions mismatch on column '{col}'")
+
+    base_eval = evaluate_baseline_predictions(base_sorted)
+    tuned_eval = evaluate_baseline_predictions(tuned_sorted)
 
     def _diff(tuned_val: float | None, base_val: float | None) -> float | None:
         if tuned_val is None or base_val is None:
@@ -386,7 +428,11 @@ def save_nested_tuning_outputs(
 ) -> dict:
     """Save predictions.csv, fold models, tuning_summary.json, and tuning_report.md."""
 
-    dest = Path(output_dir)
+    dest = Path(output_dir).resolve()
+    for protected in (Path("outputs/baseline").resolve(), Path("outputs/evaluation").resolve()):
+        if dest == protected or protected in dest.parents:
+            raise ValueError(f"Refusing to write tuned outputs into protected directory: {output_dir}")
+
     dest.mkdir(parents=True, exist_ok=True)
     models_dir = dest / "models"
     models_dir.mkdir(parents=True, exist_ok=True)
@@ -432,6 +478,7 @@ def save_nested_tuning_outputs(
                 "test_participants": list(fold.test_participants),
                 "train_participants": list(fold.train_participants),
                 "inner_splits": fold.inner_splits,
+                "inner_folds": fold.inner_folds,
                 "train_rows": fold.train_rows,
                 "test_rows": fold.test_rows,
                 "selected_c": fold.selected_c,
@@ -480,6 +527,21 @@ def save_nested_tuning_outputs(
             f"| {f['fold_id']} | {', '.join(f['test_participants'])} | {f['selected_c']} | {f['train_rows']} | {f['test_rows']} |"
         )
 
+    md_lines.extend(
+        [
+            "",
+            "## Candidate C Inner Participant-Macro Scores",
+            "",
+            "| Fold | Held-Out | C | Inner Participant-Macro Balanced Acc |",
+            "|---:|---|---:|---:|",
+        ]
+    )
+    for f in folds_summary:
+        for c_str, c_score in f["candidate_scores"].items():
+            md_lines.append(
+                f"| {f['fold_id']} | {', '.join(f['test_participants'])} | {c_str} | {c_score:.4f} |"
+            )
+
     if comparison is not None:
         md_lines.extend(
             [
@@ -495,6 +557,21 @@ def save_nested_tuning_outputs(
             t = f"{vals['tuned']:.4f}" if vals["tuned"] is not None else "N/A"
             d = f"{vals['diff']:+.4f}" if vals["diff"] is not None else "N/A"
             md_lines.append(f"| {name} | {b} | {t} | {d} |")
+
+        md_lines.extend(
+            [
+                "",
+                "### Per-Participant Baseline vs Tuned Balanced Accuracy",
+                "",
+                "| Participant | Baseline | Tuned | Diff |",
+                "|---|---:|---:|---:|",
+            ]
+        )
+        for p in comparison["per_participant"]:
+            b = f"{p['baseline_balanced_accuracy']:.4f}" if p["baseline_balanced_accuracy"] is not None else "N/A"
+            t = f"{p['tuned_balanced_accuracy']:.4f}" if p["tuned_balanced_accuracy"] is not None else "N/A"
+            d = f"{p['diff_balanced_accuracy']:+.4f}" if p["diff_balanced_accuracy"] is not None else "N/A"
+            md_lines.append(f"| {p['participant_id']} | {b} | {t} | {d} |")
 
     report_path = dest / "tuning_report.md"
     report_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")

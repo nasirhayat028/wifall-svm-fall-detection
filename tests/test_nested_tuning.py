@@ -82,10 +82,11 @@ def test_participant_macro_scoring_equal_weight() -> None:
     # Simply verify _score_candidate_c_inner runs cleanly and returns a finite float in [0, 1].
     X, y, records = _make_synthetic_dataset(n_participants=3)
     pids = np.array([r.participant_id for r in records])
-    score = _score_candidate_c_inner(
+    score, inner_folds = _score_candidate_c_inner(
         X, y, pids, c_value=1.0, inner_splits=2, max_iter=1000, random_seed=42
     )
     assert 0.0 <= score <= 1.0
+    assert len(inner_folds) == 2
 
 
 def test_invalid_inputs_raise_value_error() -> None:
@@ -119,3 +120,78 @@ def test_baseline_comparison_alignment() -> None:
     )
     comp = compare_baseline_and_tuned(df, df)
     assert comp["summary_metrics"]["window_pooled_balanced_accuracy"]["diff"] == pytest.approx(0.0)
+
+    # Mismatch tests for compare_baseline_and_tuned.
+    with pytest.raises(ValueError, match="row counts do not match"):
+        compare_baseline_and_tuned(df, df.iloc[:-1])
+
+    bad_fold = df.copy()
+    bad_fold.loc[0, "fold_id"] = 999
+    with pytest.raises(ValueError, match="mismatch on column 'fold_id'"):
+        compare_baseline_and_tuned(df, bad_fold)
+
+    bad_act = df.copy()
+    bad_act.loc[0, "activity"] = "sit"
+    with pytest.raises(ValueError, match="mismatch on column 'activity'"):
+        compare_baseline_and_tuned(df, bad_act)
+
+    bad_label = df.copy()
+    bad_label.loc[0, "true_label"] = 1 - int(bad_label.loc[0, "true_label"])
+    with pytest.raises(ValueError, match="mismatch on column 'true_label'"):
+        compare_baseline_and_tuned(df, bad_label)
+
+
+def test_protected_output_directories_rejected(tmp_path: Path) -> None:
+    X, y, records = _make_synthetic_dataset(n_participants=3)
+    res = tune_lopo_svm_nested(X, y, records, c_values=(1.0,), inner_splits=2)
+
+    with pytest.raises(ValueError, match="protected directory"):
+        save_nested_tuning_outputs(res, Path("outputs/baseline"))
+    with pytest.raises(ValueError, match="protected directory"):
+        save_nested_tuning_outputs(res, Path("outputs/evaluation"))
+
+
+def test_inner_validation_participant_single_class_raises() -> None:
+    X, y, records = _make_synthetic_dataset(n_participants=3)
+    # Remove all walk rows for ID1 so ID1 has only class 1.
+    keep = [i for i, r in enumerate(records) if not (r.participant_id == "ID1" and r.binary_label == 0)]
+    X_sub = X[keep]
+    y_sub = y[keep]
+    rec_sub = [records[i] for i in keep]
+    pids_sub = np.array([r.participant_id for r in rec_sub])
+
+    with pytest.raises(ValueError, match="must contain both classes"):
+        _score_candidate_c_inner(
+            X_sub, y_sub, pids_sub, c_value=1.0, inner_splits=2, max_iter=1000, random_seed=42
+        )
+
+
+def test_tuning_report_includes_candidate_scores_and_comparison(tmp_path: Path) -> None:
+    X, y, records = _make_synthetic_dataset(n_participants=3)
+    res = tune_lopo_svm_nested(X, y, records, c_values=(0.1, 1.0), inner_splits=2)
+
+    base_csv = tmp_path / "baseline_preds.csv"
+    pd.DataFrame(
+        [
+            {
+                "fold_id": p.fold_id,
+                "participant_id": p.participant_id,
+                "recording_id": p.recording_id,
+                "activity": p.activity,
+                "unit_start": p.unit_start,
+                "unit_end": p.unit_end,
+                "true_label": p.true_label,
+                "predicted_label": p.predicted_label,
+                "decision_score": p.decision_score,
+            }
+            for p in res.predictions
+        ]
+    ).to_csv(base_csv, index=False)
+
+    summary = save_nested_tuning_outputs(res, tmp_path / "tuned", baseline_predictions_csv=base_csv)
+    assert "inner_folds" in summary["folds"][0]
+
+    md_text = (tmp_path / "tuned" / "tuning_report.md").read_text(encoding="utf-8")
+    assert "## Candidate C Inner Participant-Macro Scores" in md_text
+    assert "## Baseline vs Tuned Comparison" in md_text
+    assert "### Per-Participant Baseline vs Tuned Balanced Accuracy" in md_text
