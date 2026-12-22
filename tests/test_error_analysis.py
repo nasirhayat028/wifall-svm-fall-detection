@@ -58,17 +58,51 @@ def test_run_error_analysis_and_report_outputs(tmp_path: Path) -> None:
     assert "Infinity" not in raw
     assert json.loads(raw)["window_count"] == 5
 
+    md_text = md_path.read_text(encoding="utf-8")
+    assert "## Recording-Level Error Summary" in md_text
+    assert "## Pooled Fall vs Non-Fall Feature Diagnostics" in md_text
+    assert "## Activity vs Fall Feature Comparisons" in md_text
+    assert "## Per-Participant Feature Diagnostic Summary" in md_text
+    assert "## Decision-Score Diagnostics" in md_text
+    assert "### Decision Scores by Participant and True Class" in md_text
+
 
 def test_alignment_rejects_missing_or_mismatched_rows() -> None:
     df, X, records = _synthetic_predictions_and_features()
 
+    # Prediction missing its corresponding FeatureRecord (same count, mismatched key).
+    missing_key_records = list(records)
+    missing_key_records[-1] = FeatureRecord("ID2", "r_other", "sit", 0, "r_other.csv", 0, 50)
     with pytest.raises(ValueError, match="missing from extracted features"):
-        align_features_with_predictions(df, X[:-1], records[:-1])
+        align_features_with_predictions(df, X, missing_key_records)
 
+    # Extra FeatureRecord with no prediction.
+    with pytest.raises(ValueError, match="Prediction row count"):
+        align_features_with_predictions(df.iloc[:-1], X, records)
+
+    # Duplicate FeatureRecord key.
+    dup_records = list(records)
+    dup_records[1] = dup_records[0]
+    with pytest.raises(ValueError, match="Duplicate FeatureRecord key"):
+        align_features_with_predictions(df, X, dup_records)
+
+    # Non-finite feature values.
+    bad_X = X.copy()
+    bad_X[0, 0] = np.nan
+    with pytest.raises(ValueError, match="NaN or infinite"):
+        align_features_with_predictions(df, bad_X, records)
+
+    # Activity mismatch.
     bad_df = df.copy()
     bad_df.loc[0, "activity"] = "walk"
     with pytest.raises(ValueError, match="Activity mismatch"):
         align_features_with_predictions(bad_df, X, records)
+
+    # Label mismatch.
+    bad_label_df = df.copy()
+    bad_label_df.loc[0, "true_label"] = 0
+    with pytest.raises(ValueError, match="Label mismatch"):
+        align_features_with_predictions(bad_label_df, X, records)
 
 
 def test_invalid_predictions_raise_value_error() -> None:

@@ -89,8 +89,14 @@ def align_features_with_predictions(
     features = np.asarray(X, dtype=np.float64)
     if features.ndim != 2 or features.shape[1] != len(WINDOW_FEATURE_NAMES):
         raise ValueError(f"X must have shape (N, {len(WINDOW_FEATURE_NAMES)})")
+    if not np.isfinite(features).all():
+        raise ValueError("X contains NaN or infinite values")
     if len(records) != features.shape[0]:
         raise ValueError("records length must match X row count")
+    if len(validated) != len(records):
+        raise ValueError(
+            f"Prediction row count ({len(validated)}) != FeatureRecord count ({len(records)})"
+        )
 
     record_map: dict[tuple[str, str, int, int], tuple[int, FeatureRecord]] = {}
     for idx, rec in enumerate(records):
@@ -390,6 +396,98 @@ def write_error_analysis_report(
         lines.append(
             f"| {row['activity']} | {row['window_count']} | {row['error_count']} | "
             f"{_fmt(row['error_rate'])} | {row['fp']} | {row['fn']} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## Recording-Level Error Summary",
+            "",
+            f"- Total recordings: {re['total_recordings']}",
+            f"- Recordings with any window/recording error: {re['recordings_with_any_error']}",
+            f"- Majority-vote recording errors: {sum(1 for r in re['incorrect_recordings'] if r['majority_vote_error'])}",
+            f"- Mean-decision-score recording errors: {sum(1 for r in re['incorrect_recordings'] if r['mean_score_error'])}",
+            "",
+            "## Pooled Fall vs Non-Fall Feature Diagnostics",
+            "",
+            "| Feature | Fall Mean | Fall Std | Non-Fall Mean | Non-Fall Std | Cohen's d |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    fd = report["feature_diagnostics"]
+    for feat, stats in fd["pooled_fall_vs_non_fall"].items():
+        lines.append(
+            f"| {feat} | {_fmt(stats['a_mean'])} | {_fmt(stats['a_std'])} | "
+            f"{_fmt(stats['b_mean'])} | {_fmt(stats['b_std'])} | {_fmt(stats['cohens_d'])} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## Activity vs Fall Feature Comparisons (Top 5 by |Cohen's d|)",
+            "",
+            "| Activity | Feature | Fall Mean | Activity Mean | Cohen's d |",
+            "|---|---|---:|---:|---:|",
+        ]
+    )
+    for act, feat_map in fd["activity_vs_fall"].items():
+        ranked = sorted(
+            feat_map.items(),
+            key=lambda kv: abs(kv[1]["cohens_d"]) if kv[1]["cohens_d"] is not None else -1.0,
+            reverse=True,
+        )[:5]
+        for feat, stats in ranked:
+            lines.append(
+                f"| {act} | {feat} | {_fmt(stats['a_mean'])} | {_fmt(stats['b_mean'])} | {_fmt(stats['cohens_d'])} |"
+            )
+
+    lines.extend(
+        [
+            "",
+            "## Per-Participant Feature Diagnostic Summary (Top Feature by |Cohen's d|)",
+            "",
+            "| Participant | Top Feature | Fall Mean | Non-Fall Mean | Cohen's d |",
+            "|---|---|---:|---:|---:|",
+        ]
+    )
+    for pid, feat_map in fd["per_participant_fall_vs_non_fall"].items():
+        top_feat, top_stats = max(
+            feat_map.items(),
+            key=lambda kv: abs(kv[1]["cohens_d"]) if kv[1]["cohens_d"] is not None else -1.0,
+        )
+        lines.append(
+            f"| {pid} | {top_feat} | {_fmt(top_stats['a_mean'])} | {_fmt(top_stats['b_mean'])} | {_fmt(top_stats['cohens_d'])} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## Decision-Score Diagnostics",
+            "",
+            "| Subset | Count | Mean | Std | Median | Min | Max |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for label, key in (("Correct Windows", "correct_windows"), ("Incorrect Windows", "incorrect_windows")):
+        s = ds[key]
+        lines.append(
+            f"| {label} | {s['count']} | {_fmt(s['mean'])} | {_fmt(s['std'])} | "
+            f"{_fmt(s['median'])} | {_fmt(s['min'])} | {_fmt(s['max'])} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "### Decision Scores by Participant and True Class",
+            "",
+            "| Participant | True Label | Count | Mean | Std | Median |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for row in ds["by_participant_and_class"]:
+        lines.append(
+            f"| {row['participant_id']} | {row['true_label']} | {row['count']} | "
+            f"{_fmt(row['mean'])} | {_fmt(row['std'])} | {_fmt(row['median'])} |"
         )
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
