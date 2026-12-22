@@ -54,9 +54,11 @@ from .svm_training import (
 )
 from .evaluation import (
     calculate_metrics,
+    evaluate_baseline_predictions,
     macro_average_metric_rows,
     metric_row_as_dict,
     recording_level_predictions,
+    write_evaluation_report,
 )
 
 __all__ = [
@@ -103,7 +105,9 @@ __all__ = [
     "run_lopo_svm_baseline_from_recordings",
     "train_lopo_svm_baseline",
     "calculate_metrics",
+    "evaluate_baseline_predictions",
     "macro_average_metric_rows",
     "metric_row_as_dict",
     "recording_level_predictions",
+    "write_evaluation_report",
 ]

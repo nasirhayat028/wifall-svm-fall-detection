@@ -1,0 +1,35 @@
+{
+  "artifacts": {
+    "model_artifacts": [
+      "outputs/baseline/models/fold_01_ID0.joblib",
+      "outputs/baseline/models/fold_02_ID1.joblib",
+      "outputs/baseline/models/fold_03_ID2.joblib",
+      "outputs/baseline/models/fold_04_ID3.joblib",
+      "outputs/baseline/models/fold_05_ID4.joblib",
+      "outputs/baseline/models/fold_06_ID5.joblib",
+      "outputs/baseline/models/fold_07_ID6.joblib",
+      "outputs/baseline/models/fold_08_ID7.joblib",
+      "outputs/baseline/models/fold_09_ID8.joblib",
+      "outputs/baseline/models/fold_10_ID9.joblib"
+    ],
+    "predictions_csv": "outputs/baseline/predictions.csv"
+  },
+  "config": {
+    "C": 1.0,
+    "class_weight": "balanced",
+    "dual": "auto",
+    "max_iter": 5000,
+    "model": "LinearSVC",
+    "random_seed": 42,
+    "scaler": "StandardScaler",
+    "strategy": "lopo",
+    "stride": 25,
+    "window_size": 50
+  },
+  "dataset_root": "dataset/WiFall",
+  "excluded_recordings": [],
+  "fold_count": 10,
+  "output_dir": "outputs/baseline",
+  "prediction_count": 7940,
+  "recording_count": 928
+}

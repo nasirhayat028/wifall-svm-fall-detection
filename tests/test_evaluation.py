@@ -1,0 +1,122 @@
+"""Synthetic unit tests for Phase 7 evaluation and reporting."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from model.evaluation import (
+    calculate_metrics,
+    evaluate_baseline_predictions,
+    macro_average_metric_rows,
+    metric_row_as_dict,
+    recording_level_predictions,
+    write_evaluation_report,
+)
+from scripts import run_evaluation as eval_runner
+
+
+def test_calculate_metrics_and_single_class_roc_auc_nan() -> None:
+    y_true = np.array([1, 1, 0, 0])
+    y_pred = np.array([1, 0, 0, 0])
+    scores = np.array([2.0, -0.5, -1.0, -2.0])
+
+    row = calculate_metrics(y_true, y_pred, scores, unit="window", scope="pooled")
+    assert row.true_positives == 1
+    assert row.false_negatives == 1
+    assert row.true_negatives == 2
+    assert row.false_positives == 0
+    assert row.recall == pytest.approx(0.5)
+    assert row.specificity == pytest.approx(1.0)
+    assert row.roc_auc == pytest.approx(1.0)
+
+    # Single-class y_true must leave roc_auc undefined (NaN -> None in dict), never 0.0.
+    single_class = calculate_metrics(
+        np.array([0, 0]),
+        np.array([0, 0]),
+        np.array([-1.0, -2.0]),
+        unit="window",
+        scope="participant",
+        participant_id="ID1",
+    )
+    assert np.isnan(single_class.roc_auc)
+    assert metric_row_as_dict(single_class)["roc_auc"] is None
+
+
+def test_macro_average_gives_equal_participant_weight() -> None:
+    # ID1 has 2 samples (100% acc), ID2 has 100 samples (50% acc).
+    r1 = calculate_metrics(
+        np.array([1, 0]),
+        np.array([1, 0]),
+        unit="window",
+        scope="participant",
+        participant_id="ID1",
+    )
+    r2 = calculate_metrics(
+        np.array([1] * 50 + [0] * 50),
+        np.array([1] * 50 + [1] * 50),
+        unit="window",
+        scope="participant",
+        participant_id="ID2",
+    )
+    macro = macro_average_metric_rows([r1, r2])
+    assert macro["participant_count"] == 2
+    assert macro["accuracy"] == pytest.approx(0.75)
+
+
+def test_recording_level_aggregation_and_conflict_guard() -> None:
+    df = pd.DataFrame(
+        [
+            {"participant_id": "ID1", "recording_id": "r1", "true_label": 1, "predicted_label": 1, "decision_score": 1.0},
+            {"participant_id": "ID1", "recording_id": "r1", "true_label": 1, "predicted_label": 1, "decision_score": 0.5},
+            {"participant_id": "ID1", "recording_id": "r1", "true_label": 1, "predicted_label": 0, "decision_score": -0.1},
+            {"participant_id": "ID2", "recording_id": "r2", "true_label": 0, "predicted_label": 0, "decision_score": -1.0},
+        ]
+    )
+    mv = recording_level_predictions(df, method="majority_vote")
+    assert len(mv) == 2
+    assert mv.loc[mv["recording_id"] == "r1", "predicted_label"].iloc[0] == 1
+
+    mds = recording_level_predictions(df, method="mean_decision_score")
+    assert mds.loc[mds["recording_id"] == "r1", "predicted_label"].iloc[0] == 1
+
+    # Conflicting true_label within same recording must raise ValueError.
+    bad_df = df.copy()
+    bad_df.loc[0, "true_label"] = 0
+    with pytest.raises(ValueError, match="conflicting labels"):
+        recording_level_predictions(bad_df)
+
+
+def test_evaluate_baseline_predictions_and_cli_outputs(tmp_path: Path) -> None:
+    df = pd.DataFrame(
+        [
+            {"fold_id": 1, "participant_id": "ID1", "recording_id": "r1", "activity": "fall", "unit_start": 0, "unit_end": 50, "true_label": 1, "predicted_label": 1, "decision_score": 1.2},
+            {"fold_id": 1, "participant_id": "ID1", "recording_id": "r2", "activity": "walk", "unit_start": 0, "unit_end": 50, "true_label": 0, "predicted_label": 0, "decision_score": -0.8},
+            {"fold_id": 2, "participant_id": "ID2", "recording_id": "r3", "activity": "fall", "unit_start": 0, "unit_end": 50, "true_label": 1, "predicted_label": 0, "decision_score": -0.2},
+            {"fold_id": 2, "participant_id": "ID2", "recording_id": "r4", "activity": "walk", "unit_start": 0, "unit_end": 50, "true_label": 0, "predicted_label": 0, "decision_score": -1.5},
+        ]
+    )
+    preds_csv = tmp_path / "predictions.csv"
+    df.to_csv(preds_csv, index=False)
+
+    out_dir = tmp_path / "eval_out"
+    exit_code = eval_runner.main(
+        ["--predictions-csv", str(preds_csv), "--output-dir", str(out_dir)]
+    )
+    assert exit_code == 0
+
+    json_path = out_dir / "evaluation_report.json"
+    md_path = out_dir / "evaluation_report.md"
+    assert json_path.is_file()
+    assert md_path.is_file()
+
+    report = json.loads(json_path.read_text(encoding="utf-8"))
+    assert report["window_count"] == 4
+    assert report["participant_count"] == 2
+    assert "window_level" in report
+    assert "majority_vote" in report["recording_level"]
+    assert "mean_decision_score" in report["recording_level"]

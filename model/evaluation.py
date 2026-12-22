@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
+from pathlib import Path
 from typing import Iterable
 
 import numpy as np
@@ -211,3 +213,148 @@ def recording_level_predictions(
             }
         )
     return pd.DataFrame(rows)
+
+
+def _evaluate_level(
+    df: pd.DataFrame,
+    *,
+    unit: str,
+) -> dict:
+    """Compute pooled, per-participant, and participant-macro metrics."""
+
+    pooled = calculate_metrics(
+        df["true_label"].to_numpy(dtype=int),
+        df["predicted_label"].to_numpy(dtype=int),
+        df["decision_score"].to_numpy(dtype=np.float64),
+        unit=unit,
+        scope="pooled",
+        participant_id="ALL",
+    )
+
+    participant_rows: list[MetricRow] = []
+    for participant_id, group in df.groupby("participant_id", sort=True):
+        participant_rows.append(
+            calculate_metrics(
+                group["true_label"].to_numpy(dtype=int),
+                group["predicted_label"].to_numpy(dtype=int),
+                group["decision_score"].to_numpy(dtype=np.float64),
+                unit=unit,
+                scope="participant",
+                participant_id=str(participant_id),
+            )
+        )
+
+    macro = macro_average_metric_rows(participant_rows)
+    return {
+        "pooled": metric_row_as_dict(pooled),
+        "participant_macro": macro,
+        "per_participant": [metric_row_as_dict(row) for row in participant_rows],
+    }
+
+
+def evaluate_baseline_predictions(predictions_df: pd.DataFrame) -> dict:
+    """Evaluate Phase 6 held-out predictions at window and recording levels."""
+
+    required = {
+        "participant_id",
+        "recording_id",
+        "true_label",
+        "predicted_label",
+        "decision_score",
+    }
+    missing = required - set(predictions_df.columns)
+    if missing:
+        raise ValueError(f"Missing prediction columns: {sorted(missing)}")
+    if predictions_df.empty:
+        raise ValueError("Predictions DataFrame cannot be empty")
+
+    window_eval = _evaluate_level(predictions_df, unit="window")
+
+    recording_eval = {}
+    for method in ("majority_vote", "mean_decision_score"):
+        rec_df = recording_level_predictions(predictions_df, method=method)
+        recording_eval[method] = _evaluate_level(
+            rec_df,
+            unit=f"recording_{method}",
+        )
+
+    return {
+        "window_count": int(len(predictions_df)),
+        "participant_count": int(predictions_df["participant_id"].nunique()),
+        "window_level": window_eval,
+        "recording_level": recording_eval,
+    }
+
+
+def write_evaluation_report(
+    report: dict,
+    output_dir: str | Path,
+) -> tuple[Path, Path]:
+    """Write machine-readable JSON and Markdown evaluation reports."""
+
+    destination = Path(output_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+    json_path = destination / "evaluation_report.json"
+    md_path = destination / "evaluation_report.md"
+
+    json_path.write_text(
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+    def _fmt(val: object) -> str:
+        if val is None:
+            return "N/A"
+        if isinstance(val, float):
+            return f"{val:.4f}"
+        return str(val)
+
+    def _summary_lines(title: str, block: dict) -> list[str]:
+        pooled = block["pooled"]
+        macro = block["participant_macro"]
+        lines = [
+            f"## {title}",
+            "",
+            "| Scope | Accuracy | Balanced Acc | Precision | Recall | Specificity | F1 | ROC-AUC | TN | FP | FN | TP |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            (
+                f"| Pooled | {_fmt(pooled['accuracy'])} | {_fmt(pooled['balanced_accuracy'])} | "
+                f"{_fmt(pooled['precision'])} | {_fmt(pooled['recall_sensitivity'])} | "
+                f"{_fmt(pooled['specificity'])} | {_fmt(pooled['f1'])} | {_fmt(pooled['roc_auc'])} | "
+                f"{pooled['true_negatives']} | {pooled['false_positives']} | "
+                f"{pooled['false_negatives']} | {pooled['true_positives']} |"
+            ),
+            (
+                f"| Participant Macro | {_fmt(macro['accuracy'])} | {_fmt(macro['balanced_accuracy'])} | "
+                f"{_fmt(macro['precision'])} | {_fmt(macro['recall_sensitivity'])} | "
+                f"{_fmt(macro['specificity'])} | {_fmt(macro['f1'])} | {_fmt(macro['roc_auc'])} | "
+                f"{macro['true_negatives']} | {macro['false_positives']} | "
+                f"{macro['false_negatives']} | {macro['true_positives']} |"
+            ),
+            "",
+        ]
+        return lines
+
+    md_lines = [
+        "# WiFall LOPO Baseline Evaluation Report",
+        "",
+        f"- Total windows evaluated: {report['window_count']}",
+        f"- Participants evaluated: {report['participant_count']}",
+        "",
+    ]
+    md_lines.extend(_summary_lines("Window-Level Evaluation", report["window_level"]))
+    md_lines.extend(
+        _summary_lines(
+            "Recording-Level Evaluation (Majority Vote)",
+            report["recording_level"]["majority_vote"],
+        )
+    )
+    md_lines.extend(
+        _summary_lines(
+            "Recording-Level Evaluation (Mean Decision Score)",
+            report["recording_level"]["mean_decision_score"],
+        )
+    )
+
+    md_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    return json_path, md_path
