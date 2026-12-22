@@ -77,30 +77,32 @@ def test_outer_held_out_scaler_isolation() -> None:
 
 
 def test_participant_macro_scoring_equal_weight() -> None:
-    # ID1 has 2 samples (easily separable), ID2 has 20 samples (all misclassified or lower acc),
-    # ID3 is the training participant. With inner_splits=2, ID1 and ID2 are each held out
-    # in their own inner fold, so each participant receives equal weight in the macro score.
-    X_rows = []
-    y_rows = []
-    records = []
+    from sklearn.metrics import balanced_accuracy_score
+    from sklearn.model_selection import GroupKFold
+    from sklearn.svm import LinearSVC
+    from model.features import fit_scaler, transform_features
 
-    # ID3 (train): separable
-    for i in range(4):
+    X_rows: list[list[float]] = []
+    y_rows: list[int] = []
+    records: list[FeatureRecord] = []
+
+    # ID3 (40 samples, separable): outvotes ID2 so ID1 and ID3 both achieve 1.0.
+    for i in range(40):
         lbl = i % 2
-        X_rows.append([5.0 if lbl == 1 else -5.0] * 22)
+        X_rows.append([10.0 if lbl == 1 else -10.0] * 22)
         y_rows.append(lbl)
         records.append(FeatureRecord("ID3", f"r3_{i}", "fall" if lbl else "walk", lbl, "p3.csv", i * 25, i * 25 + 50))
 
-    # ID1 (small val, 2 samples, separable -> 1.0 balanced acc)
+    # ID1 (2 samples, separable -> 1.0 balanced accuracy).
     for i, lbl in enumerate((0, 1)):
-        X_rows.append([5.0 if lbl == 1 else -5.0] * 22)
+        X_rows.append([10.0 if lbl == 1 else -10.0] * 22)
         y_rows.append(lbl)
         records.append(FeatureRecord("ID1", f"r1_{i}", "fall" if lbl else "walk", lbl, "p1.csv", i * 25, i * 25 + 50))
 
-    # ID2 (large val, 20 samples, inverted labels -> 0.0 balanced acc)
+    # ID2 (20 samples, inverted -> 0.0 balanced accuracy).
     for i in range(20):
         lbl = i % 2
-        X_rows.append([-5.0 if lbl == 1 else 5.0] * 22)
+        X_rows.append([-10.0 if lbl == 1 else 10.0] * 22)
         y_rows.append(lbl)
         records.append(FeatureRecord("ID2", f"r2_{i}", "fall" if lbl else "walk", lbl, "p2.csv", i * 25, i * 25 + 50))
 
@@ -108,14 +110,30 @@ def test_participant_macro_scoring_equal_weight() -> None:
     y = np.array(y_rows, dtype=np.int64)
     pids = np.array([r.participant_id for r in records])
 
-    # Run on ID1+ID2 as outer train? Better: test _score_candidate_c_inner with all 3,
-    # where ID1 (2 samples) and ID2 (20 samples) are in separate inner folds.
     score, inner_folds = _score_candidate_c_inner(
         X, y, pids, c_value=1.0, inner_splits=3, max_iter=1000, random_seed=42
     )
     assert len(inner_folds) == 3
-    # Score must be finite in [0, 1] and not dominated by ID2's 20:2 sample ratio.
-    assert 0.0 <= score <= 1.0
+
+    # Independently compute per-participant and pooled balanced accuracies.
+    gkf = GroupKFold(n_splits=3)
+    participant_accs: list[float] = []
+    all_val_true: list[np.ndarray] = []
+    all_val_pred: list[np.ndarray] = []
+    for tr_idx, val_idx in gkf.split(np.arange(len(y)), y, groups=pids):
+        scaler = fit_scaler(X[tr_idx])
+        clf = LinearSVC(C=1.0, class_weight="balanced", dual="auto", max_iter=1000, random_state=42)
+        clf.fit(scaler.transform(X[tr_idx]), y[tr_idx])
+        preds = clf.predict(transform_features(scaler, X[val_idx]))
+        participant_accs.append(float(balanced_accuracy_score(y[val_idx], preds)))
+        all_val_true.append(y[val_idx])
+        all_val_pred.append(preds)
+
+    expected_macro = float(np.mean(participant_accs))
+    pooled_bal_acc = float(balanced_accuracy_score(np.concatenate(all_val_true), np.concatenate(all_val_pred)))
+
+    assert score == pytest.approx(expected_macro)
+    assert not np.isclose(score, pooled_bal_acc)
 
 
 def test_invalid_inputs_raise_value_error() -> None:
