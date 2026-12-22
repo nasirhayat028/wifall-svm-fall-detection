@@ -1,0 +1,1233 @@
+{
+  "artifacts": {
+    "model_artifacts": [
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_01_ID0.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_02_ID1.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_03_ID2.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_04_ID3.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_05_ID4.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_06_ID5.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_07_ID6.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_08_ID7.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_09_ID8.joblib",
+      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_10_ID9.joblib"
+    ],
+    "predictions_csv": "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/predictions.csv"
+  },
+  "baseline_comparison": {
+    "per_participant": [
+      {
+        "baseline_balanced_accuracy": 0.49615384615384617,
+        "diff_balanced_accuracy": 0.0038461538461538325,
+        "participant_id": "ID0",
+        "tuned_balanced_accuracy": 0.5
+      },
+      {
+        "baseline_balanced_accuracy": 0.48907236522583775,
+        "diff_balanced_accuracy": -0.0038125303545409883,
+        "participant_id": "ID1",
+        "tuned_balanced_accuracy": 0.48525983487129676
+      },
+      {
+        "baseline_balanced_accuracy": 0.6272276828007923,
+        "diff_balanced_accuracy": -0.013589214968564245,
+        "participant_id": "ID2",
+        "tuned_balanced_accuracy": 0.6136384678322281
+      },
+      {
+        "baseline_balanced_accuracy": 0.5399955436720143,
+        "diff_balanced_accuracy": 0.0,
+        "participant_id": "ID3",
+        "tuned_balanced_accuracy": 0.5399955436720143
+      },
+      {
+        "baseline_balanced_accuracy": 0.5390070921985816,
+        "diff_balanced_accuracy": -0.03191489361702127,
+        "participant_id": "ID4",
+        "tuned_balanced_accuracy": 0.5070921985815603
+      },
+      {
+        "baseline_balanced_accuracy": 0.49300766283524905,
+        "diff_balanced_accuracy": 0.00699233716475095,
+        "participant_id": "ID5",
+        "tuned_balanced_accuracy": 0.5
+      },
+      {
+        "baseline_balanced_accuracy": 0.47573284655857406,
+        "diff_balanced_accuracy": 0.012938902609255842,
+        "participant_id": "ID6",
+        "tuned_balanced_accuracy": 0.4886717491678299
+      },
+      {
+        "baseline_balanced_accuracy": 0.5637537993920972,
+        "diff_balanced_accuracy": 0.014235055724417411,
+        "participant_id": "ID7",
+        "tuned_balanced_accuracy": 0.5779888551165147
+      },
+      {
+        "baseline_balanced_accuracy": 0.5078781512605042,
+        "diff_balanced_accuracy": -0.01092436974789912,
+        "participant_id": "ID8",
+        "tuned_balanced_accuracy": 0.49695378151260505
+      },
+      {
+        "baseline_balanced_accuracy": 0.5002533698185873,
+        "diff_balanced_accuracy": 0.007119691902300551,
+        "participant_id": "ID9",
+        "tuned_balanced_accuracy": 0.5073730617208878
+      }
+    ],
+    "summary_metrics": {
+      "recording_majority_vote_participant_macro_balanced_accuracy": {
+        "baseline": 0.530625,
+        "diff": -0.0014062500000000533,
+        "tuned": 0.52921875
+      },
+      "recording_mean_score_participant_macro_balanced_accuracy": {
+        "baseline": 0.5337500000000001,
+        "diff": -0.003750000000000031,
+        "tuned": 0.53
+      },
+      "window_participant_macro_balanced_accuracy": {
+        "baseline": 0.5232082359916085,
+        "diff": -0.0015108867441148144,
+        "tuned": 0.5216973492474937
+      },
+      "window_pooled_balanced_accuracy": {
+        "baseline": 0.5902474637756333,
+        "diff": -0.00944058368866274,
+        "tuned": 0.5808068800869706
+      }
+    }
+  },
+  "config": {
+    "c_values": [
+      0.01,
+      0.1,
+      1.0,
+      10.0,
+      100.0
+    ],
+    "class_weight": "balanced",
+    "dual": "auto",
+    "inner_splits": 5,
+    "inner_strategy": "group_kfold",
+    "max_iter": 5000,
+    "model": "LinearSVC",
+    "outer_strategy": "lopo",
+    "random_seed": 42,
+    "scaler": "StandardScaler",
+    "tie_breaking": "smallest_C_first",
+    "tuning_objective": "participant_macro_balanced_accuracy"
+  },
+  "excluded_recordings": [],
+  "fold_count": 10,
+  "folds": [
+    {
+      "candidate_scores": {
+        "0.01": 0.5456469669201899,
+        "0.1": 0.5367052850295928,
+        "1.0": 0.5391444427029244,
+        "10.0": 0.5403242978752393,
+        "100.0": 0.5408209030397368
+      },
+      "fold_id": 1,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID1",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID4",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID3",
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID1",
+            "ID6"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7"
+          ],
+          "val_participants": [
+            "ID8",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID5",
+            "ID6",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID7"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 0.01,
+      "test_participants": [
+        "ID0"
+      ],
+      "test_rows": 259,
+      "train_participants": [
+        "ID1",
+        "ID2",
+        "ID3",
+        "ID4",
+        "ID5",
+        "ID6",
+        "ID7",
+        "ID8",
+        "ID9"
+      ],
+      "train_rows": 7681
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.536417900496273,
+        "0.1": 0.5307142850681545,
+        "1.0": 0.5327163122027405,
+        "10.0": 0.5326850693519763,
+        "100.0": 0.5330301821502584
+      },
+      "fold_id": 2,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID7",
+            "ID8"
+          ],
+          "val_participants": [
+            "ID6",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID3",
+            "ID7"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID3",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID8"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 0.01,
+      "test_participants": [
+        "ID1"
+      ],
+      "test_rows": 287,
+      "train_participants": [
+        "ID0",
+        "ID2",
+        "ID3",
+        "ID4",
+        "ID5",
+        "ID6",
+        "ID7",
+        "ID8",
+        "ID9"
+      ],
+      "train_rows": 7653
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.4925547725006646,
+        "0.1": 0.49158873502253697,
+        "1.0": 0.4925211733080417,
+        "10.0": 0.49667732429331096,
+        "100.0": 0.4986545259476596
+      },
+      "fold_id": 3,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID4",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID1"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID7",
+            "ID8"
+          ],
+          "val_participants": [
+            "ID6",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID3",
+            "ID7"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID8"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 100.0,
+      "test_participants": [
+        "ID2"
+      ],
+      "test_rows": 5452,
+      "train_participants": [
+        "ID0",
+        "ID1",
+        "ID3",
+        "ID4",
+        "ID5",
+        "ID6",
+        "ID7",
+        "ID8",
+        "ID9"
+      ],
+      "train_rows": 2488
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.5229955393244174,
+        "0.1": 0.5188172713702719,
+        "1.0": 0.523018767917489,
+        "10.0": 0.5218969609321749,
+        "100.0": 0.5214265136542264
+      },
+      "fold_id": 4,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID4",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID4",
+            "ID5",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID1",
+            "ID6"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7"
+          ],
+          "val_participants": [
+            "ID8",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID5",
+            "ID6",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID7"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 1.0,
+      "test_participants": [
+        "ID3"
+      ],
+      "test_rows": 268,
+      "train_participants": [
+        "ID0",
+        "ID1",
+        "ID2",
+        "ID4",
+        "ID5",
+        "ID6",
+        "ID7",
+        "ID8",
+        "ID9"
+      ],
+      "train_rows": 7672
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.5358349949055518,
+        "0.1": 0.526728258400376,
+        "1.0": 0.5156091340306111,
+        "10.0": 0.5150528953120146,
+        "100.0": 0.5152433756885277
+      },
+      "fold_id": 5,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID1",
+            "ID3"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID5",
+            "ID6",
+            "ID7"
+          ],
+          "val_participants": [
+            "ID8",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID5",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID6",
+            "ID7"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 0.01,
+      "test_participants": [
+        "ID4"
+      ],
+      "test_rows": 274,
+      "train_participants": [
+        "ID0",
+        "ID1",
+        "ID2",
+        "ID3",
+        "ID5",
+        "ID6",
+        "ID7",
+        "ID8",
+        "ID9"
+      ],
+      "train_rows": 7666
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.5277977227659335,
+        "0.1": 0.5257700623114072,
+        "1.0": 0.5197402455023625,
+        "10.0": 0.5184942007629683,
+        "100.0": 0.5194768005142425
+      },
+      "fold_id": 6,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID4",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID6",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID1"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID7",
+            "ID8"
+          ],
+          "val_participants": [
+            "ID6",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID4",
+            "ID6",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID3",
+            "ID7"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID6",
+            "ID7",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID8"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 0.01,
+      "test_participants": [
+        "ID5"
+      ],
+      "test_rows": 289,
+      "train_participants": [
+        "ID0",
+        "ID1",
+        "ID2",
+        "ID3",
+        "ID4",
+        "ID6",
+        "ID7",
+        "ID8",
+        "ID9"
+      ],
+      "train_rows": 7651
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.5360805174139536,
+        "0.1": 0.5299838760651387,
+        "1.0": 0.5234582725900346,
+        "10.0": 0.5210814977564663,
+        "100.0": 0.5215866556145137
+      },
+      "fold_id": 7,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID4",
+            "ID5",
+            "ID7",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID1",
+            "ID3"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID7"
+          ],
+          "val_participants": [
+            "ID8",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID5",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID7"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 0.01,
+      "test_participants": [
+        "ID6"
+      ],
+      "test_rows": 273,
+      "train_participants": [
+        "ID0",
+        "ID1",
+        "ID2",
+        "ID3",
+        "ID4",
+        "ID5",
+        "ID7",
+        "ID8",
+        "ID9"
+      ],
+      "train_rows": 7667
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.5172344118451462,
+        "0.1": 0.515173605127031,
+        "1.0": 0.5154845876843754,
+        "10.0": 0.5135719821188083,
+        "100.0": 0.5137674140085906
+      },
+      "fold_id": 8,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID6",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID8",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID1",
+            "ID3"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID8"
+          ],
+          "val_participants": [
+            "ID6",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID5",
+            "ID6",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID8"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 0.01,
+      "test_participants": [
+        "ID7"
+      ],
+      "test_rows": 281,
+      "train_participants": [
+        "ID0",
+        "ID1",
+        "ID2",
+        "ID3",
+        "ID4",
+        "ID5",
+        "ID6",
+        "ID8",
+        "ID9"
+      ],
+      "train_rows": 7659
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.5393531992715297,
+        "0.1": 0.5340158707706781,
+        "1.0": 0.5319322610246131,
+        "10.0": 0.5316063951679527,
+        "100.0": 0.5309817199499501
+      },
+      "fold_id": 9,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID6",
+            "ID7",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID1",
+            "ID3"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID5",
+            "ID6",
+            "ID7"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID9"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID9"
+          ],
+          "val_participants": [
+            "ID6",
+            "ID7"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 0.01,
+      "test_participants": [
+        "ID8"
+      ],
+      "test_rows": 276,
+      "train_participants": [
+        "ID0",
+        "ID1",
+        "ID2",
+        "ID3",
+        "ID4",
+        "ID5",
+        "ID6",
+        "ID7",
+        "ID9"
+      ],
+      "train_rows": 7664
+    },
+    {
+      "candidate_scores": {
+        "0.01": 0.5355614072422878,
+        "0.1": 0.5318607600481899,
+        "1.0": 0.5287971041380266,
+        "10.0": 0.5262802433068487,
+        "100.0": 0.5265777096658604
+      },
+      "fold_id": 10,
+      "inner_folds": [
+        {
+          "inner_fold": 1,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID8"
+          ],
+          "val_participants": [
+            "ID2"
+          ]
+        },
+        {
+          "inner_fold": 2,
+          "train_participants": [
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID6",
+            "ID7",
+            "ID8"
+          ],
+          "val_participants": [
+            "ID0",
+            "ID5"
+          ]
+        },
+        {
+          "inner_fold": 3,
+          "train_participants": [
+            "ID0",
+            "ID2",
+            "ID4",
+            "ID5",
+            "ID6",
+            "ID7",
+            "ID8"
+          ],
+          "val_participants": [
+            "ID1",
+            "ID3"
+          ]
+        },
+        {
+          "inner_fold": 4,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID4",
+            "ID5",
+            "ID8"
+          ],
+          "val_participants": [
+            "ID6",
+            "ID7"
+          ]
+        },
+        {
+          "inner_fold": 5,
+          "train_participants": [
+            "ID0",
+            "ID1",
+            "ID2",
+            "ID3",
+            "ID5",
+            "ID6",
+            "ID7"
+          ],
+          "val_participants": [
+            "ID4",
+            "ID8"
+          ]
+        }
+      ],
+      "inner_splits": 5,
+      "selected_c": 0.01,
+      "test_participants": [
+        "ID9"
+      ],
+      "test_rows": 281,
+      "train_participants": [
+        "ID0",
+        "ID1",
+        "ID2",
+        "ID3",
+        "ID4",
+        "ID5",
+        "ID6",
+        "ID7",
+        "ID8"
+      ],
+      "train_rows": 7659
+    }
+  ],
+  "prediction_count": 7940,
+  "selected_c_distribution": {
+    "0.01": 8,
+    "1.0": 1,
+    "100.0": 1
+  }
+}
