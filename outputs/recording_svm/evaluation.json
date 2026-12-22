@@ -1,0 +1,112 @@
+[
+  {
+    "subject": "ID0",
+    "counts": [
+      13,
+      3,
+      2,
+      14
+    ],
+    "balanced": 0.84375
+  },
+  {
+    "subject": "ID1",
+    "counts": [
+      12,
+      4,
+      1,
+      15
+    ],
+    "balanced": 0.84375
+  },
+  {
+    "subject": "ID2",
+    "counts": [
+      267,
+      53,
+      145,
+      175
+    ],
+    "balanced": 0.690625
+  },
+  {
+    "subject": "ID3",
+    "counts": [
+      13,
+      3,
+      2,
+      14
+    ],
+    "balanced": 0.84375
+  },
+  {
+    "subject": "ID4",
+    "counts": [
+      13,
+      3,
+      3,
+      13
+    ],
+    "balanced": 0.8125
+  },
+  {
+    "subject": "ID5",
+    "counts": [
+      14,
+      2,
+      10,
+      6
+    ],
+    "balanced": 0.625
+  },
+  {
+    "subject": "ID6",
+    "counts": [
+      15,
+      1,
+      8,
+      8
+    ],
+    "balanced": 0.71875
+  },
+  {
+    "subject": "ID7",
+    "counts": [
+      13,
+      3,
+      3,
+      13
+    ],
+    "balanced": 0.8125
+  },
+  {
+    "subject": "ID8",
+    "counts": [
+      10,
+      6,
+      4,
+      12
+    ],
+    "balanced": 0.6875
+  },
+  {
+    "subject": "ID9",
+    "counts": [
+      11,
+      5,
+      0,
+      16
+    ],
+    "balanced": 0.84375
+  },
+  {
+    "subject": "S01",
+    "counts": [
+      4,
+      11,
+      2,
+      3
+    ],
+    "balanced": 0.43333333333333335
+  }
+]

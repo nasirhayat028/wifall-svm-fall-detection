@@ -1,0 +1,20 @@
+{
+  "generated_from": "outputs/phase7",
+  "figures": [
+    "outputs/phase8/figures/packet_model_comparison.png",
+    "outputs/phase8/figures/recording_model_comparison.png",
+    "outputs/phase8/figures/false_negative_packet_vs_recording.png",
+    "outputs/phase8/figures/packet_false_negatives.png",
+    "outputs/phase8/figures/packet_participant_recall_specificity.png",
+    "outputs/phase8/figures/recording_participant_recall_specificity.png",
+    "outputs/phase8/figures/participant_macro_balanced_accuracy.png",
+    "outputs/phase8/figures/linear_raw_packet_roc_pr.png",
+    "outputs/phase8/figures/linear_statistical_packet_roc_pr.png",
+    "outputs/phase8/figures/approx_rbf_statistical_packet_roc_pr.png"
+  ],
+  "model_labels": {
+    "linear_raw": "Raw LinearSVC",
+    "linear_statistical": "Statistical LinearSVC",
+    "approx_rbf_statistical": "Statistical approximate RBF"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "failures": [],
+  "feasibility": {
+    "approximate_rbf": "Used only as Nystr\u00f6m + LinearSVC with 100 default components.",
+    "exact_rbf_svc": "Not launched: standard RBF requires a quadratic kernel-space or solver cost and is excessive for 232,941 full packet rows.",
+    "linear_svc": "Used as a scalable exact linear-SVM baseline.",
+    "packet_rows": 232941,
+    "raw_float32_bytes": 96903456,
+    "raw_shape": [
+      232941,
+      104
+    ],
+    "statistical_float32_bytes": 14908224,
+    "statistical_shape": [
+      232941,
+      16
+    ]
+  },
+  "inner_scoring": "balanced_accuracy",
+  "inner_strategy": "Participant GroupKFold with up to 2 folds",
+  "outer_fold_results": [
+    {
+      "artifact_path": "outputs/phase6/pilot/models/outer_01_ID0_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 0.01
+      },
+      "inner_cv_score": 0.49923886318775085,
+      "model_name": "linear_raw",
+      "outer_fold": 1,
+      "outer_train_rows": 225248,
+      "representation": "raw_csi",
+      "test_participant": "ID0",
+      "training_seconds": 14.661,
+      "tuning_rows": 5120
+    },
+    {
+      "artifact_path": "outputs/phase6/pilot/models/outer_01_ID0_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5295156290436185,
+      "model_name": "linear_statistical",
+      "outer_fold": 1,
+      "outer_train_rows": 225248,
+      "representation": "statistical_csi",
+      "test_participant": "ID0",
+      "training_seconds": 2.823,
+      "tuning_rows": 5120
+    },
+    {
+      "artifact_path": "outputs/phase6/pilot/models/outer_01_ID0_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0,
+        "nystroem__gamma": 0.01
+      },
+      "inner_cv_score": 0.525852884992163,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 1,
+      "outer_train_rows": 225248,
+      "representation": "statistical_csi",
+      "test_participant": "ID0",
+      "training_seconds": 6.367,
+      "tuning_rows": 5120
+    }
+  ],
+  "outer_folds_completed": 1,
+  "outer_folds_requested": 1,
+  "outer_results_warning": "Outer-fold inner-tuning scores and artifacts are not final independent evaluation; Phase 7 will perform the independent holdout analysis.",
+  "outer_strategy": "LeaveOneParticipantOut",
+  "outer_training": "All packet rows from outer training participants",
+  "phase": "Phase 6",
+  "purpose": "SVM implementation, inner participant-aware tuning, and outer LOPO training",
+  "random_seed": 42,
+  "tuning_packet_method": "Up to 16 evenly spaced packets per recording and up to 1024 packets per participant"
+}

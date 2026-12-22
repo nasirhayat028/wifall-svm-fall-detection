@@ -1,0 +1,559 @@
+{
+  "binary_distribution": {
+    "packets": {
+      "fall": 116636,
+      "non_fall": 116305
+    },
+    "recordings": {
+      "fall": 464,
+      "non_fall": 464
+    }
+  },
+  "binary_mapping": {
+    "Jump": 0,
+    "fall": 1,
+    "sit": 0,
+    "stand": 0,
+    "walk": 0
+  },
+  "folder_taget_mismatches": [],
+  "leakage_policy": {
+    "future_windows": "Out of scope in Phase 3; no future window is split.",
+    "group_unit": "source CSV recording",
+    "participant_unit": "participant folder",
+    "rule": "No participant or recording may appear in both a train and test fold."
+  },
+  "missing_classes_per_participant": {
+    "ID0": [],
+    "ID1": [],
+    "ID2": [],
+    "ID3": [],
+    "ID4": [],
+    "ID5": [],
+    "ID6": [],
+    "ID7": [],
+    "ID8": [],
+    "ID9": []
+  },
+  "participant_activity_recordings": {
+    "ID0": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    },
+    "ID1": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    },
+    "ID2": {
+      "Jump": 80,
+      "fall": 320,
+      "sit": 80,
+      "stand": 78,
+      "walk": 82
+    },
+    "ID3": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    },
+    "ID4": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    },
+    "ID5": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    },
+    "ID6": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    },
+    "ID7": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    },
+    "ID8": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    },
+    "ID9": {
+      "Jump": 4,
+      "fall": 16,
+      "sit": 4,
+      "stand": 4,
+      "walk": 4
+    }
+  },
+  "participant_binary_recordings": {
+    "ID0": {
+      "fall": 16,
+      "non_fall": 16
+    },
+    "ID1": {
+      "fall": 16,
+      "non_fall": 16
+    },
+    "ID2": {
+      "fall": 320,
+      "non_fall": 320
+    },
+    "ID3": {
+      "fall": 16,
+      "non_fall": 16
+    },
+    "ID4": {
+      "fall": 16,
+      "non_fall": 16
+    },
+    "ID5": {
+      "fall": 16,
+      "non_fall": 16
+    },
+    "ID6": {
+      "fall": 16,
+      "non_fall": 16
+    },
+    "ID7": {
+      "fall": 16,
+      "non_fall": 16
+    },
+    "ID8": {
+      "fall": 16,
+      "non_fall": 16
+    },
+    "ID9": {
+      "fall": 16,
+      "non_fall": 16
+    }
+  },
+  "recommendation": {
+    "limitations": [
+      "Ten folds can be unstable because nine small participants contain only 32 recordings.",
+      "ID2 contributes 640 recordings and will dominate the test fold for that one LOPO iteration.",
+      "LOPO must be distinguished from independent future-holdout evaluation."
+    ],
+    "reason": "LOPO gives every participant an independent test fold and directly measures participant-held-out generalization. It is preferable to a convenient five-fold split because participant independence is explicit and every fold contains both classes in this dataset.",
+    "strategy": "LOPO"
+  },
+  "validation_strategies": {
+    "GroupKFold": [
+      {
+        "duplicate_test_recordings": [],
+        "fold": 1,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 320,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 320,
+        "test_packet_rows": 159897,
+        "test_participants": [
+          "ID2"
+        ],
+        "test_recordings": 640,
+        "train_fall_recordings": 144,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 144,
+        "train_packet_rows": 73044,
+        "train_recordings": 288
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 2,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 48,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 48,
+        "test_packet_rows": 24416,
+        "test_participants": [
+          "ID0",
+          "ID5",
+          "ID9"
+        ],
+        "test_recordings": 96,
+        "train_fall_recordings": 416,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 416,
+        "train_packet_rows": 208525,
+        "train_recordings": 832
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 3,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 32,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 32,
+        "test_packet_rows": 16160,
+        "test_participants": [
+          "ID4",
+          "ID8"
+        ],
+        "test_recordings": 64,
+        "train_fall_recordings": 432,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 432,
+        "train_packet_rows": 216781,
+        "train_recordings": 864
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 4,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 32,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 32,
+        "test_packet_rows": 16174,
+        "test_participants": [
+          "ID3",
+          "ID7"
+        ],
+        "test_recordings": 64,
+        "train_fall_recordings": 432,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 432,
+        "train_packet_rows": 216767,
+        "train_recordings": 864
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 5,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 32,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 32,
+        "test_packet_rows": 16294,
+        "test_participants": [
+          "ID1",
+          "ID6"
+        ],
+        "test_recordings": 64,
+        "train_fall_recordings": 432,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 432,
+        "train_packet_rows": 216647,
+        "train_recordings": 864
+      }
+    ],
+    "LOPO": [
+      {
+        "duplicate_test_recordings": [],
+        "fold": 1,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 7693,
+        "test_participants": [
+          "ID0"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 225248,
+        "train_recordings": 896
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 2,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 8340,
+        "test_participants": [
+          "ID1"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 224601,
+        "train_recordings": 896
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 3,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 320,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 320,
+        "test_packet_rows": 159897,
+        "test_participants": [
+          "ID2"
+        ],
+        "test_recordings": 640,
+        "train_fall_recordings": 144,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 144,
+        "train_packet_rows": 73044,
+        "train_recordings": 288
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 4,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 7894,
+        "test_participants": [
+          "ID3"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 225047,
+        "train_recordings": 896
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 5,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 8086,
+        "test_participants": [
+          "ID4"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 224855,
+        "train_recordings": 896
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 6,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 8476,
+        "test_participants": [
+          "ID5"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 224465,
+        "train_recordings": 896
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 7,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 7954,
+        "test_participants": [
+          "ID6"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 224987,
+        "train_recordings": 896
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 8,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 8280,
+        "test_participants": [
+          "ID7"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 224661,
+        "train_recordings": 896
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 9,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 8074,
+        "test_participants": [
+          "ID8"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 224867,
+        "train_recordings": 896
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 10,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 16,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 16,
+        "test_packet_rows": 8247,
+        "test_participants": [
+          "ID9"
+        ],
+        "test_recordings": 32,
+        "train_fall_recordings": 448,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 448,
+        "train_packet_rows": 224694,
+        "train_recordings": 896
+      }
+    ],
+    "StratifiedGroupKFold": [
+      {
+        "duplicate_test_recordings": [],
+        "fold": 1,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 336,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 336,
+        "test_packet_rows": 167971,
+        "test_participants": [
+          "ID2",
+          "ID8"
+        ],
+        "test_recordings": 672,
+        "train_fall_recordings": 128,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 128,
+        "train_packet_rows": 64970,
+        "train_recordings": 256
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 2,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 32,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 32,
+        "test_packet_rows": 16723,
+        "test_participants": [
+          "ID5",
+          "ID9"
+        ],
+        "test_recordings": 64,
+        "train_fall_recordings": 432,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 432,
+        "train_packet_rows": 216218,
+        "train_recordings": 864
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 3,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 32,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 32,
+        "test_packet_rows": 15779,
+        "test_participants": [
+          "ID0",
+          "ID4"
+        ],
+        "test_recordings": 64,
+        "train_fall_recordings": 432,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 432,
+        "train_packet_rows": 217162,
+        "train_recordings": 864
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 4,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 32,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 32,
+        "test_packet_rows": 16174,
+        "test_participants": [
+          "ID3",
+          "ID7"
+        ],
+        "test_recordings": 64,
+        "train_fall_recordings": 432,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 432,
+        "train_packet_rows": 216767,
+        "train_recordings": 864
+      },
+      {
+        "duplicate_test_recordings": [],
+        "fold": 5,
+        "participant_overlap": [],
+        "recording_overlap": [],
+        "test_fall_recordings": 32,
+        "test_has_both_classes": true,
+        "test_non_fall_recordings": 32,
+        "test_packet_rows": 16294,
+        "test_participants": [
+          "ID1",
+          "ID6"
+        ],
+        "test_recordings": 64,
+        "train_fall_recordings": 432,
+        "train_has_both_classes": true,
+        "train_non_fall_recordings": 432,
+        "train_packet_rows": 216647,
+        "train_recordings": 864
+      }
+    ]
+  }
+}
