@@ -40,6 +40,21 @@ class MetricRow:
     negative_count: int
 
 
+def _validate_binary_labels(values: object, name: str) -> np.ndarray:
+    """Validate 1D-compatible numeric, finite, non-boolean binary (0/1) labels."""
+
+    arr = np.asarray(values)
+    if arr.size == 0:
+        raise ValueError("Metric arrays cannot be empty")
+    if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.number):
+        raise ValueError(f"{name} must contain numeric binary 0/1 labels")
+    if not np.isfinite(arr).all():
+        raise ValueError(f"{name} contains NaN or infinite values")
+    if not np.all((arr == 0) | (arr == 1)):
+        raise ValueError(f"{name} must contain only binary 0/1 labels")
+    return arr.astype(int).reshape(-1)
+
+
 def calculate_metrics(
     y_true: np.ndarray,
     y_pred: np.ndarray,
@@ -51,26 +66,28 @@ def calculate_metrics(
 ) -> MetricRow:
     """Calculate binary fall-detection metrics with fall = 1."""
 
-    truth = np.asarray(y_true, dtype=int).reshape(-1)
-    prediction = np.asarray(y_pred, dtype=int).reshape(-1)
+    truth = _validate_binary_labels(y_true, "y_true")
+    prediction = _validate_binary_labels(y_pred, "y_pred")
     if truth.shape != prediction.shape:
         raise ValueError("y_true and y_pred must have identical shapes")
-    if truth.size == 0:
-        raise ValueError("Metric arrays cannot be empty")
-    if set(np.unique(truth)).issubset({0, 1}) is False:
-        raise ValueError("y_true must contain only binary 0/1 labels")
-    if set(np.unique(prediction)).issubset({0, 1}) is False:
-        raise ValueError("y_pred must contain only binary 0/1 labels")
 
     matrix = confusion_matrix(truth, prediction, labels=[0, 1])
     tn, fp, fn, tp = (int(value) for value in matrix.ravel())
-    specificity = tn / (tn + fp) if (tn + fp) else 0.0
+    precision = tp / (tp + fp) if (tp + fp) > 0 else float("nan")
+    recall = tp / (tp + fn) if (tp + fn) > 0 else float("nan")
+    specificity = tn / (tn + fp) if (tn + fp) > 0 else float("nan")
+    f1 = (2 * tp) / (2 * tp + fp + fn) if (2 * tp + fp + fn) > 0 else float("nan")
 
     roc_auc = float("nan")
     if decision_score is not None:
-        scores = np.asarray(decision_score, dtype=np.float64).reshape(-1)
+        raw_scores = np.asarray(decision_score)
+        if raw_scores.dtype == np.bool_ or not np.issubdtype(raw_scores.dtype, np.number):
+            raise ValueError("decision_score must contain numeric values")
+        scores = raw_scores.astype(np.float64).reshape(-1)
         if scores.shape != truth.shape:
             raise ValueError("decision_score must match y_true")
+        if not np.isfinite(scores).all():
+            raise ValueError("decision_score contains NaN or infinite values")
         if len(np.unique(truth)) == 2:
             roc_auc = float(roc_auc_score(truth, scores))
 
@@ -82,12 +99,10 @@ def calculate_metrics(
         balanced_accuracy=float(
             balanced_accuracy_score(truth, prediction)
         ),
-        precision=float(
-            precision_score(truth, prediction, zero_division=0)
-        ),
-        recall=float(recall_score(truth, prediction, zero_division=0)),
-        specificity=specificity,
-        f1=float(f1_score(truth, prediction, zero_division=0)),
+        precision=float(precision),
+        recall=float(recall),
+        specificity=float(specificity),
+        f1=float(f1),
         roc_auc=roc_auc,
         true_negatives=tn,
         false_positives=fp,
@@ -98,18 +113,22 @@ def calculate_metrics(
     )
 
 
+def _none_if_nan(value: float) -> float | None:
+    return None if np.isnan(value) else float(value)
+
+
 def metric_row_as_dict(row: MetricRow) -> dict:
     return {
         "unit": row.unit,
         "scope": row.scope,
         "participant_id": row.participant_id,
-        "accuracy": row.accuracy,
-        "balanced_accuracy": row.balanced_accuracy,
-        "precision": row.precision,
-        "recall_sensitivity": row.recall,
-        "specificity": row.specificity,
-        "f1": row.f1,
-        "roc_auc": None if np.isnan(row.roc_auc) else row.roc_auc,
+        "accuracy": _none_if_nan(row.accuracy),
+        "balanced_accuracy": _none_if_nan(row.balanced_accuracy),
+        "precision": _none_if_nan(row.precision),
+        "recall_sensitivity": _none_if_nan(row.recall),
+        "specificity": _none_if_nan(row.specificity),
+        "f1": _none_if_nan(row.f1),
+        "roc_auc": _none_if_nan(row.roc_auc),
         "true_negatives": row.true_negatives,
         "false_positives": row.false_positives,
         "false_negatives": row.false_negatives,
@@ -135,22 +154,21 @@ def macro_average_metric_rows(
         "recall",
         "specificity",
         "f1",
+        "roc_auc",
     )
-    output = {"scope": "participant_macro", "participant_count": len(participant_rows)}
+    output: dict[str, object] = {
+        "scope": "participant_macro",
+        "participant_count": len(participant_rows),
+    }
     for name in metric_names:
-        values = [getattr(row, name) for row in participant_rows]
-        output[name if name != "recall" else "recall_sensitivity"] = float(
-            np.mean(values)
-        )
+        values = [
+            getattr(row, name)
+            for row in participant_rows
+            if not np.isnan(getattr(row, name))
+        ]
+        key = name if name != "recall" else "recall_sensitivity"
+        output[key] = float(np.mean(values)) if values else None
 
-    auc_values = [
-        row.roc_auc
-        for row in participant_rows
-        if not np.isnan(row.roc_auc)
-    ]
-    output["roc_auc"] = (
-        float(np.mean(auc_values)) if auc_values else None
-    )
     output["false_negatives"] = sum(row.false_negatives for row in participant_rows)
     output["false_positives"] = sum(row.false_positives for row in participant_rows)
     output["true_negatives"] = sum(row.true_negatives for row in participant_rows)
@@ -298,7 +316,7 @@ def write_evaluation_report(
     md_path = destination / "evaluation_report.md"
 
     json_path.write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
         encoding="utf-8",
     )
 
@@ -332,7 +350,21 @@ def write_evaluation_report(
                 f"{macro['false_negatives']} | {macro['true_positives']} |"
             ),
             "",
+            "### Individual Participant Metrics",
+            "",
+            "| Participant | Accuracy | Balanced Acc | Precision | Recall | Specificity | F1 | ROC-AUC | TN | FP | FN | TP |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
+        for p_row in block["per_participant"]:
+            lines.append(
+                f"| {p_row['participant_id']} | {_fmt(p_row['accuracy'])} | "
+                f"{_fmt(p_row['balanced_accuracy'])} | {_fmt(p_row['precision'])} | "
+                f"{_fmt(p_row['recall_sensitivity'])} | {_fmt(p_row['specificity'])} | "
+                f"{_fmt(p_row['f1'])} | {_fmt(p_row['roc_auc'])} | "
+                f"{p_row['true_negatives']} | {p_row['false_positives']} | "
+                f"{p_row['false_negatives']} | {p_row['true_positives']} |"
+            )
+        lines.append("")
         return lines
 
     md_lines = [

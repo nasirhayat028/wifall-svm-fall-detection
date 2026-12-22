@@ -120,3 +120,52 @@ def test_evaluate_baseline_predictions_and_cli_outputs(tmp_path: Path) -> None:
     assert "window_level" in report
     assert "majority_vote" in report["recording_level"]
     assert "mean_decision_score" in report["recording_level"]
+
+    # JSON must contain no NaN or Infinity, and Markdown must include per-participant tables.
+    raw_json = json_path.read_text(encoding="utf-8")
+    assert "NaN" not in raw_json
+    assert "Infinity" not in raw_json
+
+    md_text = md_path.read_text(encoding="utf-8")
+    assert "### Individual Participant Metrics" in md_text
+    assert "| ID1 |" in md_text
+    assert "| ID2 |" in md_text
+
+
+def test_undefined_vs_genuine_zero_metrics() -> None:
+    # Undefined precision (tp=0, fp=0), undefined recall (tp=0, fn=0), undefined specificity (tn=0, fp=0).
+    all_neg_true_neg_pred = calculate_metrics(np.array([0, 0]), np.array([0, 0]))
+    d1 = metric_row_as_dict(all_neg_true_neg_pred)
+    assert d1["precision"] is None
+    assert d1["recall_sensitivity"] is None
+    assert d1["specificity"] == pytest.approx(1.0)
+
+    all_pos_true_pos_pred = calculate_metrics(np.array([1, 1]), np.array([1, 1]))
+    d2 = metric_row_as_dict(all_pos_true_pos_pred)
+    assert d2["specificity"] is None
+    assert d2["precision"] == pytest.approx(1.0)
+    assert d2["recall_sensitivity"] == pytest.approx(1.0)
+
+    # Genuine zero precision/recall/specificity when denominator > 0 and numerator == 0.
+    all_wrong = calculate_metrics(np.array([1, 0]), np.array([0, 1]))
+    d3 = metric_row_as_dict(all_wrong)
+    assert d3["precision"] == 0.0
+    assert d3["recall_sensitivity"] == 0.0
+    assert d3["specificity"] == 0.0
+
+
+@pytest.mark.parametrize("bad_label", [0.8, 1.7, -1, 2, np.nan, np.inf])
+def test_calculate_metrics_rejects_invalid_labels(bad_label: float) -> None:
+    with pytest.raises(ValueError):
+        calculate_metrics(np.array([bad_label, 1.0]), np.array([0, 1]))
+    with pytest.raises(ValueError):
+        calculate_metrics(np.array([0, 1]), np.array([bad_label, 1.0]))
+
+
+def test_calculate_metrics_rejects_bool_and_invalid_scores() -> None:
+    with pytest.raises(ValueError, match="numeric binary"):
+        calculate_metrics(np.array([False, True]), np.array([0, 1]))
+    with pytest.raises(ValueError, match="NaN or infinite"):
+        calculate_metrics(np.array([0, 1]), np.array([0, 1]), np.array([np.nan, 1.0]))
+    with pytest.raises(ValueError, match="match y_true"):
+        calculate_metrics(np.array([0, 1]), np.array([0, 1]), np.array([1.0]))
