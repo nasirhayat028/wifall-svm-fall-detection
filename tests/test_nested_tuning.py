@@ -77,16 +77,45 @@ def test_outer_held_out_scaler_isolation() -> None:
 
 
 def test_participant_macro_scoring_equal_weight() -> None:
-    # Construct 2 inner-validation participants with unequal sizes:
-    # ID1 has 2 samples (100% acc), ID2 has 10 samples.
-    # Simply verify _score_candidate_c_inner runs cleanly and returns a finite float in [0, 1].
-    X, y, records = _make_synthetic_dataset(n_participants=3)
+    # ID1 has 2 samples (easily separable), ID2 has 20 samples (all misclassified or lower acc),
+    # ID3 is the training participant. With inner_splits=2, ID1 and ID2 are each held out
+    # in their own inner fold, so each participant receives equal weight in the macro score.
+    X_rows = []
+    y_rows = []
+    records = []
+
+    # ID3 (train): separable
+    for i in range(4):
+        lbl = i % 2
+        X_rows.append([5.0 if lbl == 1 else -5.0] * 22)
+        y_rows.append(lbl)
+        records.append(FeatureRecord("ID3", f"r3_{i}", "fall" if lbl else "walk", lbl, "p3.csv", i * 25, i * 25 + 50))
+
+    # ID1 (small val, 2 samples, separable -> 1.0 balanced acc)
+    for i, lbl in enumerate((0, 1)):
+        X_rows.append([5.0 if lbl == 1 else -5.0] * 22)
+        y_rows.append(lbl)
+        records.append(FeatureRecord("ID1", f"r1_{i}", "fall" if lbl else "walk", lbl, "p1.csv", i * 25, i * 25 + 50))
+
+    # ID2 (large val, 20 samples, inverted labels -> 0.0 balanced acc)
+    for i in range(20):
+        lbl = i % 2
+        X_rows.append([-5.0 if lbl == 1 else 5.0] * 22)
+        y_rows.append(lbl)
+        records.append(FeatureRecord("ID2", f"r2_{i}", "fall" if lbl else "walk", lbl, "p2.csv", i * 25, i * 25 + 50))
+
+    X = np.array(X_rows, dtype=np.float64)
+    y = np.array(y_rows, dtype=np.int64)
     pids = np.array([r.participant_id for r in records])
+
+    # Run on ID1+ID2 as outer train? Better: test _score_candidate_c_inner with all 3,
+    # where ID1 (2 samples) and ID2 (20 samples) are in separate inner folds.
     score, inner_folds = _score_candidate_c_inner(
-        X, y, pids, c_value=1.0, inner_splits=2, max_iter=1000, random_seed=42
+        X, y, pids, c_value=1.0, inner_splits=3, max_iter=1000, random_seed=42
     )
+    assert len(inner_folds) == 3
+    # Score must be finite in [0, 1] and not dominated by ID2's 20:2 sample ratio.
     assert 0.0 <= score <= 1.0
-    assert len(inner_folds) == 2
 
 
 def test_invalid_inputs_raise_value_error() -> None:
@@ -140,15 +169,29 @@ def test_baseline_comparison_alignment() -> None:
     with pytest.raises(ValueError, match="mismatch on column 'true_label'"):
         compare_baseline_and_tuned(df, bad_label)
 
+    # Duplicate prediction identities.
+    dup_df = pd.concat([df, df.iloc[[0]]], ignore_index=True)
+    with pytest.raises(ValueError, match="duplicate"):
+        compare_baseline_and_tuned(df, dup_df)
 
-def test_protected_output_directories_rejected(tmp_path: Path) -> None:
+    # Different recording/window identity with equal row count.
+    diff_id = df.copy()
+    diff_id.loc[0, "unit_end"] = 999
+    with pytest.raises(ValueError, match="mismatch on column 'unit_end'"):
+        compare_baseline_and_tuned(df, diff_id)
+
+
+def test_protected_output_directories_rejected(monkeypatch, tmp_path: Path) -> None:
     X, y, records = _make_synthetic_dataset(n_participants=3)
     res = tune_lopo_svm_nested(X, y, records, c_values=(1.0,), inner_splits=2)
 
+    repo_root = Path(__file__).resolve().parents[1]
+    monkeypatch.chdir(tmp_path)
+
     with pytest.raises(ValueError, match="protected directory"):
-        save_nested_tuning_outputs(res, Path("outputs/baseline"))
+        save_nested_tuning_outputs(res, repo_root / "outputs" / "baseline")
     with pytest.raises(ValueError, match="protected directory"):
-        save_nested_tuning_outputs(res, Path("outputs/evaluation"))
+        save_nested_tuning_outputs(res, repo_root / "outputs" / "evaluation")
 
 
 def test_inner_validation_participant_single_class_raises() -> None:

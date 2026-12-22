@@ -428,8 +428,10 @@ def save_nested_tuning_outputs(
 ) -> dict:
     """Save predictions.csv, fold models, tuning_summary.json, and tuning_report.md."""
 
+    repo_root = Path(__file__).resolve().parents[1]
     dest = Path(output_dir).resolve()
-    for protected in (Path("outputs/baseline").resolve(), Path("outputs/evaluation").resolve()):
+    for protected_rel in ("outputs/baseline", "outputs/evaluation"):
+        protected = (repo_root / protected_rel).resolve()
         if dest == protected or protected in dest.parents:
             raise ValueError(f"Refusing to write tuned outputs into protected directory: {output_dir}")
 
