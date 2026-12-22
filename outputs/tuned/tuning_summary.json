@@ -1,18 +1,18 @@
 {
   "artifacts": {
     "model_artifacts": [
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_01_ID0.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_02_ID1.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_03_ID2.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_04_ID3.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_05_ID4.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_06_ID5.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_07_ID6.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_08_ID7.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_09_ID8.joblib",
-      "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/models/fold_10_ID9.joblib"
+      "outputs/tuned/models/fold_01_ID0.joblib",
+      "outputs/tuned/models/fold_02_ID1.joblib",
+      "outputs/tuned/models/fold_03_ID2.joblib",
+      "outputs/tuned/models/fold_04_ID3.joblib",
+      "outputs/tuned/models/fold_05_ID4.joblib",
+      "outputs/tuned/models/fold_06_ID5.joblib",
+      "outputs/tuned/models/fold_07_ID6.joblib",
+      "outputs/tuned/models/fold_08_ID7.joblib",
+      "outputs/tuned/models/fold_09_ID8.joblib",
+      "outputs/tuned/models/fold_10_ID9.joblib"
     ],
-    "predictions_csv": "/home/nasir/Desktop/wifall-svm-fall-detection/outputs/tuned/predictions.csv"
+    "predictions_csv": "outputs/tuned/predictions.csv"
   },
   "baseline_comparison": {
     "per_participant": [
