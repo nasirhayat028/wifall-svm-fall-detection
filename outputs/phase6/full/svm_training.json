@@ -1,0 +1,462 @@
+{
+  "failures": [],
+  "feasibility": {
+    "approximate_rbf": "Used only as Nystr\u00f6m + LinearSVC with 100 default components.",
+    "exact_rbf_svc": "Not launched: standard RBF requires a quadratic kernel-space or solver cost and is excessive for 232,941 full packet rows.",
+    "linear_svc": "Used as a scalable exact linear-SVM baseline.",
+    "packet_rows": 232941,
+    "raw_float32_bytes": 96903456,
+    "raw_shape": [
+      232941,
+      104
+    ],
+    "statistical_float32_bytes": 14908224,
+    "statistical_shape": [
+      232941,
+      16
+    ]
+  },
+  "inner_scoring": "balanced_accuracy",
+  "inner_strategy": "Participant GroupKFold with up to 3 folds",
+  "outer_fold_results": [
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_01_ID0_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.4981278079277989,
+      "model_name": "linear_raw",
+      "outer_fold": 1,
+      "outer_train_rows": 225248,
+      "representation": "raw_csi",
+      "test_participant": "ID0",
+      "training_seconds": 19.709,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_01_ID0_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5784855727178754,
+      "model_name": "linear_statistical",
+      "outer_fold": 1,
+      "outer_train_rows": 225248,
+      "representation": "statistical_csi",
+      "test_participant": "ID0",
+      "training_seconds": 2.181,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_01_ID0_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.1,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.6029802252305979,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 1,
+      "outer_train_rows": 225248,
+      "representation": "statistical_csi",
+      "test_participant": "ID0",
+      "training_seconds": 12.196,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_02_ID1_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5037401820942825,
+      "model_name": "linear_raw",
+      "outer_fold": 2,
+      "outer_train_rows": 224601,
+      "representation": "raw_csi",
+      "test_participant": "ID1",
+      "training_seconds": 17.55,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_02_ID1_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5355930117627298,
+      "model_name": "linear_statistical",
+      "outer_fold": 2,
+      "outer_train_rows": 224601,
+      "representation": "statistical_csi",
+      "test_participant": "ID1",
+      "training_seconds": 2.35,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_02_ID1_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.1,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.5691806186619685,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 2,
+      "outer_train_rows": 224601,
+      "representation": "statistical_csi",
+      "test_participant": "ID1",
+      "training_seconds": 11.623,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_03_ID2_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 0.1
+      },
+      "inner_cv_score": 0.505099826388889,
+      "model_name": "linear_raw",
+      "outer_fold": 3,
+      "outer_train_rows": 73044,
+      "representation": "raw_csi",
+      "test_participant": "ID2",
+      "training_seconds": 8.812,
+      "tuning_rows": 9216
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_03_ID2_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.1
+      },
+      "inner_cv_score": 0.5391710069444445,
+      "model_name": "linear_statistical",
+      "outer_fold": 3,
+      "outer_train_rows": 73044,
+      "representation": "statistical_csi",
+      "test_participant": "ID2",
+      "training_seconds": 0.836,
+      "tuning_rows": 9216
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_03_ID2_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.1,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.5460069444444443,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 3,
+      "outer_train_rows": 73044,
+      "representation": "statistical_csi",
+      "test_participant": "ID2",
+      "training_seconds": 4.809,
+      "tuning_rows": 9216
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_04_ID3_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 0.1
+      },
+      "inner_cv_score": 0.5014631492955106,
+      "model_name": "linear_raw",
+      "outer_fold": 4,
+      "outer_train_rows": 225047,
+      "representation": "raw_csi",
+      "test_participant": "ID3",
+      "training_seconds": 16.557,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_04_ID3_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5097831338844466,
+      "model_name": "linear_statistical",
+      "outer_fold": 4,
+      "outer_train_rows": 225047,
+      "representation": "statistical_csi",
+      "test_participant": "ID3",
+      "training_seconds": 2.141,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_04_ID3_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.1,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.5576523705834192,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 4,
+      "outer_train_rows": 225047,
+      "representation": "statistical_csi",
+      "test_participant": "ID3",
+      "training_seconds": 12.367,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_05_ID4_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 0.01
+      },
+      "inner_cv_score": 0.504233207459695,
+      "model_name": "linear_raw",
+      "outer_fold": 5,
+      "outer_train_rows": 224855,
+      "representation": "raw_csi",
+      "test_participant": "ID4",
+      "training_seconds": 15.196,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_05_ID4_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5172875681866181,
+      "model_name": "linear_statistical",
+      "outer_fold": 5,
+      "outer_train_rows": 224855,
+      "representation": "statistical_csi",
+      "test_participant": "ID4",
+      "training_seconds": 2.001,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_05_ID4_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.1,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.5735917847033639,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 5,
+      "outer_train_rows": 224855,
+      "representation": "statistical_csi",
+      "test_participant": "ID4",
+      "training_seconds": 10.563,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_06_ID5_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5129496725395036,
+      "model_name": "linear_raw",
+      "outer_fold": 6,
+      "outer_train_rows": 224465,
+      "representation": "raw_csi",
+      "test_participant": "ID5",
+      "training_seconds": 16.619,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_06_ID5_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5380527012351315,
+      "model_name": "linear_statistical",
+      "outer_fold": 6,
+      "outer_train_rows": 224465,
+      "representation": "statistical_csi",
+      "test_participant": "ID5",
+      "training_seconds": 1.985,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_06_ID5_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.01,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.5683490794463179,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 6,
+      "outer_train_rows": 224465,
+      "representation": "statistical_csi",
+      "test_participant": "ID5",
+      "training_seconds": 9.252,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_07_ID6_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.4964524197650924,
+      "model_name": "linear_raw",
+      "outer_fold": 7,
+      "outer_train_rows": 224987,
+      "representation": "raw_csi",
+      "test_participant": "ID6",
+      "training_seconds": 16.491,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_07_ID6_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.1
+      },
+      "inner_cv_score": 0.5432982675196547,
+      "model_name": "linear_statistical",
+      "outer_fold": 7,
+      "outer_train_rows": 224987,
+      "representation": "statistical_csi",
+      "test_participant": "ID6",
+      "training_seconds": 2.185,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_07_ID6_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.1,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.5722388630666876,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 7,
+      "outer_train_rows": 224987,
+      "representation": "statistical_csi",
+      "test_participant": "ID6",
+      "training_seconds": 12.22,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_08_ID7_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5104578103211578,
+      "model_name": "linear_raw",
+      "outer_fold": 8,
+      "outer_train_rows": 224661,
+      "representation": "raw_csi",
+      "test_participant": "ID7",
+      "training_seconds": 16.863,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_08_ID7_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5391874667554248,
+      "model_name": "linear_statistical",
+      "outer_fold": 8,
+      "outer_train_rows": 224661,
+      "representation": "statistical_csi",
+      "test_participant": "ID7",
+      "training_seconds": 2.174,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_08_ID7_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.5644456677121384,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 8,
+      "outer_train_rows": 224661,
+      "representation": "statistical_csi",
+      "test_participant": "ID7",
+      "training_seconds": 13.645,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_09_ID8_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5020177865274961,
+      "model_name": "linear_raw",
+      "outer_fold": 9,
+      "outer_train_rows": 224867,
+      "representation": "raw_csi",
+      "test_participant": "ID8",
+      "training_seconds": 17.273,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_09_ID8_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5424248329749192,
+      "model_name": "linear_statistical",
+      "outer_fold": 9,
+      "outer_train_rows": 224867,
+      "representation": "statistical_csi",
+      "test_participant": "ID8",
+      "training_seconds": 2.019,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_09_ID8_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 0.01,
+        "nystroem__gamma": 0.01
+      },
+      "inner_cv_score": 0.5638071652682474,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 9,
+      "outer_train_rows": 224867,
+      "representation": "statistical_csi",
+      "test_participant": "ID8",
+      "training_seconds": 7.629,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_10_ID9_linear_raw.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5075502553424965,
+      "model_name": "linear_raw",
+      "outer_fold": 10,
+      "outer_train_rows": 224694,
+      "representation": "raw_csi",
+      "test_participant": "ID9",
+      "training_seconds": 17.811,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_10_ID9_linear_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0
+      },
+      "inner_cv_score": 0.5322246802011811,
+      "model_name": "linear_statistical",
+      "outer_fold": 10,
+      "outer_train_rows": 224694,
+      "representation": "statistical_csi",
+      "test_participant": "ID9",
+      "training_seconds": 2.153,
+      "tuning_rows": 12288
+    },
+    {
+      "artifact_path": "outputs/phase6/full/models/outer_10_ID9_approx_rbf_statistical.joblib",
+      "best_params": {
+        "estimator__C": 1.0,
+        "nystroem__gamma": 0.1
+      },
+      "inner_cv_score": 0.563688697367232,
+      "model_name": "approx_rbf_statistical",
+      "outer_fold": 10,
+      "outer_train_rows": 224694,
+      "representation": "statistical_csi",
+      "test_participant": "ID9",
+      "training_seconds": 13.523,
+      "tuning_rows": 12288
+    }
+  ],
+  "outer_folds_completed": 10,
+  "outer_folds_requested": 10,
+  "outer_results_warning": "Outer-fold inner-tuning scores and artifacts are not final independent evaluation; Phase 7 will perform the independent holdout analysis.",
+  "outer_strategy": "LeaveOneParticipantOut",
+  "outer_training": "All packet rows from outer training participants",
+  "phase": "Phase 6",
+  "purpose": "SVM implementation, inner participant-aware tuning, and outer LOPO training",
+  "random_seed": 42,
+  "tuning_packet_method": "Up to 32 evenly spaced packets per recording and up to 4096 packets per participant"
+}

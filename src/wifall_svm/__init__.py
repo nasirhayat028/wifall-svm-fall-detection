@@ -1,0 +1,91 @@
+"""WiFi CSI-based fall-detection SVM project."""
+
+from .dataset import (
+    InspectionReport,
+    Recording,
+    discover_recordings,
+    inspect_dataset,
+    load_recording,
+    parse_csi_vector,
+    write_inspection_report,
+)
+from .splits import (
+    RecordingIndex,
+    binary_label,
+    build_recording_index,
+    compare_validation_strategies,
+    participant_activity_table,
+    validate_recording_label,
+)
+from .preprocessing import (
+    CsiWindow,
+    create_sliding_windows,
+    iter_recording_packets,
+    load_raw_packet_matrix,
+    validate_packet_matrix,
+)
+from .features import (
+    FeatureRecord,
+    RAW_FEATURE_NAMES,
+    STAT_FEATURE_NAMES,
+    WINDOW_FEATURE_NAMES,
+    build_scaler_pipeline,
+    extract_packet_statistics,
+    extract_packet_statistics_batch,
+    extract_window_statistics,
+    fit_scaler,
+    transform_features,
+    validate_feature_matrix,
+)
+from .svm_training import (
+    build_lopo_splits,
+    load_packet_matrices,
+    make_approximate_rbf_pipeline,
+    make_linear_pipeline,
+)
+from .evaluation import (
+    calculate_metrics,
+    macro_average_metric_rows,
+    metric_row_as_dict,
+    recording_level_predictions,
+)
+
+__all__ = [
+    "InspectionReport",
+    "Recording",
+    "discover_recordings",
+    "inspect_dataset",
+    "load_recording",
+    "parse_csi_vector",
+    "write_inspection_report",
+    "RecordingIndex",
+    "binary_label",
+    "build_recording_index",
+    "compare_validation_strategies",
+    "participant_activity_table",
+    "validate_recording_label",
+    "CsiWindow",
+    "create_sliding_windows",
+    "iter_recording_packets",
+    "load_raw_packet_matrix",
+    "validate_packet_matrix",
+    "FeatureRecord",
+    "RAW_FEATURE_NAMES",
+    "STAT_FEATURE_NAMES",
+    "WINDOW_FEATURE_NAMES",
+    "build_scaler_pipeline",
+    "extract_packet_statistics",
+    "extract_packet_statistics_batch",
+    "extract_window_statistics",
+    "fit_scaler",
+    "transform_features",
+    "validate_feature_matrix",
+    "build_lopo_splits",
+    "load_packet_matrices",
+    "make_approximate_rbf_pipeline",
+    "make_linear_pipeline",
+    "calculate_metrics",
+    "macro_average_metric_rows",
+    "metric_row_as_dict",
+    "recording_level_predictions",
+]

@@ -1,0 +1,11 @@
+[paths]
+dataset = "WiFall"
+processed = "outputs/processed"
+metrics = "outputs/metrics"
+figures = "outputs/figures"
+
+[experiment]
+random_seed = 42
+positive_class = "fall"
+negative_classes = ["Jump", "walk", "stand", "sit"]
+binary_task = "fall_vs_non_fall"
