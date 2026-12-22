@@ -42,10 +42,15 @@ from .features import (
     validate_feature_matrix,
 )
 from .svm_training import (
+    BaselineFoldModel,
+    BaselinePrediction,
+    BaselineTrainingResult,
     build_lopo_splits,
     load_packet_matrices,
     make_approximate_rbf_pipeline,
     make_linear_pipeline,
+    run_lopo_svm_baseline_from_recordings,
+    train_lopo_svm_baseline,
 )
 from .evaluation import (
     calculate_metrics,
@@ -88,10 +93,15 @@ __all__ = [
     "fit_scaler",
     "transform_features",
     "validate_feature_matrix",
+    "BaselineFoldModel",
+    "BaselinePrediction",
+    "BaselineTrainingResult",
     "build_lopo_splits",
     "load_packet_matrices",
     "make_approximate_rbf_pipeline",
     "make_linear_pipeline",
+    "run_lopo_svm_baseline_from_recordings",
+    "train_lopo_svm_baseline",
     "calculate_metrics",
     "macro_average_metric_rows",
     "metric_row_as_dict",

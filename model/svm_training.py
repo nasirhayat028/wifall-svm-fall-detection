@@ -18,10 +18,15 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 
+from .dataset import Recording
 from .features import (
+    FeatureRecord,
     extract_packet_statistics_batch,
+    extract_recording_window_features,
+    fit_scaler,
+    transform_features,
 )
-from .splits import RecordingIndex, build_recording_index
+from .splits import RecordingIndex, build_participant_splits, build_recording_index
 
 
 @dataclass(frozen=True)
@@ -280,3 +285,183 @@ def tune_and_fit_pipeline(
         for key, value in search.best_params_.items()
     }
     return search.best_estimator_, best_params, float(search.best_score_)
+
+
+@dataclass(frozen=True)
+class BaselinePrediction:
+    """One held-out window prediction with preserved participant and recording identity."""
+
+    fold_id: int
+    participant_id: str
+    recording_id: str
+    activity: str
+    true_label: int
+    predicted_label: int
+    decision_score: float
+    unit_start: int
+    unit_end: int
+
+
+@dataclass(frozen=True)
+class BaselineFoldModel:
+    """Trained scaler and LinearSVC estimator for one outer LOPO fold."""
+
+    fold_id: int
+    test_participants: tuple[str, ...]
+    train_rows: int
+    test_rows: int
+    scaler_pipeline: Pipeline
+    estimator: LinearSVC
+
+
+@dataclass(frozen=True)
+class BaselineTrainingResult:
+    """Complete output of the leakage-safe LOPO baseline SVM training workflow."""
+
+    predictions: list[BaselinePrediction]
+    fold_models: list[BaselineFoldModel]
+    excluded_recordings: list[str]
+    config: dict
+
+
+def train_lopo_svm_baseline(
+    X: np.ndarray,
+    y: np.ndarray,
+    records: list[FeatureRecord] | tuple[FeatureRecord, ...],
+    *,
+    C: float = 1.0,
+    max_iter: int = 5000,
+    random_seed: int = 42,
+    excluded_recordings: list[str] | tuple[str, ...] = (),
+) -> BaselineTrainingResult:
+    """Train a separate LinearSVC(class_weight='balanced') per LOPO fold.
+
+    StandardScaler is fit exclusively on each outer training fold and applied
+    to the corresponding held-out fold via ``fit_scaler`` and ``transform_features``.
+    """
+
+    if isinstance(C, bool) or not isinstance(C, (int, float)) or not np.isfinite(C) or C <= 0:
+        raise ValueError("C must be a finite positive number")
+    if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter <= 0:
+        raise ValueError("max_iter must be a positive integer")
+
+    features = np.asarray(X, dtype=np.float64)
+    if features.ndim != 2 or features.shape[0] == 0:
+        raise ValueError("X must be a non-empty 2D feature matrix")
+    if not np.isfinite(features).all():
+        raise ValueError("X contains NaN or infinite values")
+
+    raw_labels = np.asarray(y)
+    if raw_labels.ndim != 1 or raw_labels.shape[0] != features.shape[0]:
+        raise ValueError("y must be 1D and match X row count")
+    if raw_labels.dtype == np.bool_ or not np.issubdtype(raw_labels.dtype, np.number):
+        raise ValueError("y must contain numeric binary labels (0 or 1)")
+    if not np.isfinite(raw_labels).all():
+        raise ValueError("y contains NaN or infinite values")
+    if not np.all((raw_labels == 0) | (raw_labels == 1)):
+        raise ValueError("y must contain only binary labels (0 or 1)")
+    if len(records) != features.shape[0]:
+        raise ValueError("records length must match X row count")
+    if not np.array_equal(raw_labels, np.array([r.binary_label for r in records])):
+        raise ValueError("y must match records[i].binary_label for every row")
+    labels = raw_labels.astype(np.int64)
+
+    splits = build_participant_splits(records, strategy="lopo")
+    predictions: list[BaselinePrediction] = []
+    fold_models: list[BaselineFoldModel] = []
+
+    for split in splits:
+        if not split.train_has_both_classes:
+            raise ValueError(
+                f"LOPO fold {split.fold_id} training set must contain both classes (0 and 1)"
+            )
+        X_train = features[split.train_indices]
+        y_train = labels[split.train_indices]
+        X_test = features[split.test_indices]
+
+        scaler = fit_scaler(X_train)
+        X_train_scaled = scaler.transform(X_train)
+        X_test_scaled = transform_features(scaler, X_test)
+
+        estimator = LinearSVC(
+            C=C,
+            class_weight="balanced",
+            dual="auto",
+            max_iter=max_iter,
+            random_state=random_seed,
+        )
+        estimator.fit(X_train_scaled, y_train)
+
+        preds = estimator.predict(X_test_scaled)
+        scores = estimator.decision_function(X_test_scaled)
+
+        for idx, pred, score in zip(split.test_indices, preds, scores):
+            rec = records[int(idx)]
+            predictions.append(
+                BaselinePrediction(
+                    fold_id=split.fold_id,
+                    participant_id=rec.participant_id,
+                    recording_id=rec.recording_id,
+                    activity=rec.activity,
+                    true_label=int(labels[int(idx)]),
+                    predicted_label=int(pred),
+                    decision_score=float(score),
+                    unit_start=rec.unit_start,
+                    unit_end=rec.unit_end,
+                )
+            )
+
+        fold_models.append(
+            BaselineFoldModel(
+                fold_id=split.fold_id,
+                test_participants=split.test_participants,
+                train_rows=int(split.train_indices.size),
+                test_rows=int(split.test_indices.size),
+                scaler_pipeline=scaler,
+                estimator=estimator,
+            )
+        )
+
+    return BaselineTrainingResult(
+        predictions=predictions,
+        fold_models=fold_models,
+        excluded_recordings=list(excluded_recordings),
+        config={
+            "strategy": "lopo",
+            "model": "LinearSVC",
+            "C": C,
+            "class_weight": "balanced",
+            "dual": "auto",
+            "max_iter": max_iter,
+            "random_seed": random_seed,
+            "scaler": "StandardScaler",
+        },
+    )
+
+
+def run_lopo_svm_baseline_from_recordings(
+    recordings: Iterable[Recording],
+    *,
+    window_size: int = 50,
+    stride: int = 25,
+    C: float = 1.0,
+    max_iter: int = 5000,
+    random_seed: int = 42,
+) -> BaselineTrainingResult:
+    """Extract window features from recordings and run LOPO baseline SVM training."""
+
+    recording_list = list(recordings)
+    X, y, records, excluded = extract_recording_window_features(
+        recording_list,
+        window_size=window_size,
+        stride=stride,
+    )
+    return train_lopo_svm_baseline(
+        X,
+        y,
+        records,
+        C=C,
+        max_iter=max_iter,
+        random_seed=random_seed,
+        excluded_recordings=excluded,
+    )
