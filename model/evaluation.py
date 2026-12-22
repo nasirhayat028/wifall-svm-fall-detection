@@ -194,8 +194,21 @@ def recording_level_predictions(
     if missing:
         raise ValueError(f"Missing prediction columns: {sorted(missing)}")
 
+    raw_true = _validate_binary_labels(packet_predictions["true_label"], "true_label")
+    raw_pred = _validate_binary_labels(packet_predictions["predicted_label"], "predicted_label")
+    raw_scores = np.asarray(packet_predictions["decision_score"])
+    if raw_scores.dtype == np.bool_ or not np.issubdtype(raw_scores.dtype, np.number):
+        raise ValueError("decision_score must contain numeric values")
+    if not np.isfinite(raw_scores).all():
+        raise ValueError("decision_score contains NaN or infinite values")
+
+    validated_df = packet_predictions.copy()
+    validated_df["true_label"] = raw_true
+    validated_df["predicted_label"] = raw_pred
+    validated_df["decision_score"] = raw_scores.astype(np.float64)
+
     rows = []
-    for (participant_id, recording_id), group in packet_predictions.groupby(
+    for (participant_id, recording_id), group in validated_df.groupby(
         ["participant_id", "recording_id"],
         sort=True,
     ):
@@ -241,9 +254,9 @@ def _evaluate_level(
     """Compute pooled, per-participant, and participant-macro metrics."""
 
     pooled = calculate_metrics(
-        df["true_label"].to_numpy(dtype=int),
-        df["predicted_label"].to_numpy(dtype=int),
-        df["decision_score"].to_numpy(dtype=np.float64),
+        df["true_label"].to_numpy(),
+        df["predicted_label"].to_numpy(),
+        df["decision_score"].to_numpy(),
         unit=unit,
         scope="pooled",
         participant_id="ALL",
@@ -253,9 +266,9 @@ def _evaluate_level(
     for participant_id, group in df.groupby("participant_id", sort=True):
         participant_rows.append(
             calculate_metrics(
-                group["true_label"].to_numpy(dtype=int),
-                group["predicted_label"].to_numpy(dtype=int),
-                group["decision_score"].to_numpy(dtype=np.float64),
+                group["true_label"].to_numpy(),
+                group["predicted_label"].to_numpy(),
+                group["decision_score"].to_numpy(),
                 unit=unit,
                 scope="participant",
                 participant_id=str(participant_id),

@@ -169,3 +169,30 @@ def test_calculate_metrics_rejects_bool_and_invalid_scores() -> None:
         calculate_metrics(np.array([0, 1]), np.array([0, 1]), np.array([np.nan, 1.0]))
     with pytest.raises(ValueError, match="match y_true"):
         calculate_metrics(np.array([0, 1]), np.array([0, 1]), np.array([1.0]))
+
+
+def test_evaluate_baseline_predictions_rejects_bypass_inputs() -> None:
+    base = pd.DataFrame(
+        [
+            {"participant_id": "ID1", "recording_id": "r1", "true_label": 1, "predicted_label": 1, "decision_score": 1.0},
+            {"participant_id": "ID1", "recording_id": "r2", "true_label": 0, "predicted_label": 0, "decision_score": -1.0},
+        ]
+    )
+
+    frac_df = base.copy()
+    frac_df["true_label"] = [0.8, 0.0]
+    with pytest.raises(ValueError, match="binary 0/1"):
+        evaluate_baseline_predictions(frac_df)
+
+    bool_df = base.copy()
+    bool_df["predicted_label"] = [True, False]
+    with pytest.raises(ValueError, match="numeric binary"):
+        evaluate_baseline_predictions(bool_df)
+
+    nan_score_df = base.copy()
+    nan_score_df["decision_score"] = [np.nan, -1.0]
+    with pytest.raises(ValueError, match="NaN or infinite"):
+        evaluate_baseline_predictions(nan_score_df)
+
+    with pytest.raises(ValueError, match="binary 0/1"):
+        recording_level_predictions(frac_df)
