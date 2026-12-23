@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { Activity, CheckCircle2, Gauge, Pause, Play, SkipBack, SkipForward, Timer } from 'lucide-react'
 import {
   CartesianGrid,
   Line,
@@ -24,6 +24,8 @@ import type { ReplayRecordingItem, ReplayRecordingResponse } from '../types/dash
 export function DatasetReplayView() {
   const [modelType, setModelType] = useState<'baseline' | 'tuned'>('baseline')
   const [recordings, setRecordings] = useState<ReplayRecordingItem[]>([])
+  const [loadingList, setLoadingList] = useState(true)
+  const [loadingReplay, setLoadingReplay] = useState(false)
   const [participantId, setParticipantId] = useState('')
   const [recordingId, setRecordingId] = useState('')
   const [replay, setReplay] = useState<ReplayRecordingResponse | null>(null)
@@ -32,9 +34,14 @@ export function DatasetReplayView() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
+    setLoadingList(true)
     setError(null)
+    setIsPlaying(false)
+    setReplay(null)
+
     apiClient
-      .getReplayRecordings(modelType)
+      .getReplayRecordings(modelType, controller.signal)
       .then((res) => {
         setRecordings(res.recordings)
         if (res.recordings.length > 0) {
@@ -42,9 +49,19 @@ export function DatasetReplayView() {
           setParticipantId((prev) =>
             res.recordings.some((r) => r.participant_id === prev) ? prev : first.participant_id,
           )
+        } else {
+          setParticipantId('')
+          setRecordingId('')
         }
       })
-      .catch((err: Error) => setError(err.message))
+      .catch((err: Error) => {
+        if (err.name !== 'AbortError') setError(err.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingList(false)
+      })
+
+    return () => controller.abort()
   }, [modelType])
 
   const participants = useMemo(
@@ -66,13 +83,29 @@ export function DatasetReplayView() {
 
   useEffect(() => {
     if (!participantId || !recordingId) return
+    if (!participantRecordings.some((r) => r.recording_id === recordingId)) return
+
+    const controller = new AbortController()
+    setLoadingReplay(true)
+    setError(null)
     setIsPlaying(false)
     setWindowIndex(0)
+
     apiClient
-      .getReplayRecording(modelType, participantId, recordingId)
+      .getReplayRecording(modelType, participantId, recordingId, controller.signal)
       .then(setReplay)
-      .catch((err: Error) => setError(err.message))
-  }, [modelType, participantId, recordingId])
+      .catch((err: Error) => {
+        if (err.name !== 'AbortError') {
+          setReplay(null)
+          setError(err.message)
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingReplay(false)
+      })
+
+    return () => controller.abort()
+  }, [modelType, participantId, recordingId, participantRecordings])
 
   useEffect(() => {
     if (!isPlaying || !replay || replay.windows.length === 0) return
@@ -92,21 +125,51 @@ export function DatasetReplayView() {
 
   const timelineData = useMemo(
     () =>
-      replay?.windows.map((w, idx) => ({
+      replay?.windows.map((w) => ({
         window: `${w.unit_start}-${w.unit_end}`,
         score: Number(w.decision_score.toFixed(4)),
-        active: idx === windowIndex ? w.decision_score : null,
       })) ?? [],
-    [replay, windowIndex],
+    [replay],
   )
 
   return (
     <div className="space-y-6">
       {error && <ApiErrorBanner error={error} />}
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <NeuStatCard
+          featured
+          label="Current Window"
+          value={currentWindow ? `[${currentWindow.unit_start}, ${currentWindow.unit_end})` : null}
+          icon={<Timer className="w-4 h-4" />}
+          hint={replay ? `Window ${windowIndex + 1} of ${replay.windows.length}` : 'Packet range'}
+        />
+        <NeuStatCard
+          label="Predicted Label"
+          value={currentWindow ? (currentWindow.predicted_label === 1 ? 'Fall (1)' : 'Non-Fall (0)') : null}
+          iconTone="dark"
+          icon={<Activity className="w-4 h-4" />}
+          hint={`Model: ${modelType}`}
+        />
+        <NeuStatCard
+          label="True Label"
+          value={currentWindow ? (currentWindow.true_label === 1 ? 'Fall (1)' : 'Non-Fall (0)') : null}
+          iconTone="blue"
+          icon={<CheckCircle2 className="w-4 h-4" />}
+          hint={replay ? `Activity: ${replay.activity}` : undefined}
+        />
+        <NeuStatCard
+          label="Decision Score"
+          value={currentWindow ? currentWindow.decision_score.toFixed(4) : null}
+          iconTone="blue"
+          icon={<Gauge className="w-4 h-4" />}
+          hint="Signed distance (threshold = 0)"
+        />
+      </div>
+
       <NeuCard
-        title="Dataset Replay Controls"
-        subtitle="Recorded Dataset Replay — window-level playback of held-out LOPO predictions (not live WiFi CSI detection)"
+        title="Recorded Dataset Replay Controls"
+        subtitle="Window-level playback of held-out LOPO predictions — NOT live WiFi CSI detection"
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
           <NeuSelect
@@ -116,9 +179,9 @@ export function DatasetReplayView() {
             options={
               participants.length > 0
                 ? participants.map((p) => ({ value: p, label: p }))
-                : [{ value: '', label: 'Loading...' }]
+                : [{ value: '', label: loadingList ? 'Loading...' : 'No participants' }]
             }
-            disabled={participants.length === 0}
+            disabled={loadingList || participants.length === 0}
           />
           <NeuSelect
             label="Recording"
@@ -130,9 +193,9 @@ export function DatasetReplayView() {
                     value: r.recording_id,
                     label: `${r.activity} · ${r.recording_id} (${r.window_count}w)`,
                   }))
-                : [{ value: '', label: 'Loading...' }]
+                : [{ value: '', label: loadingList ? 'Loading...' : 'No recordings' }]
             }
-            disabled={participantRecordings.length === 0}
+            disabled={loadingList || participantRecordings.length === 0}
           />
           <NeuSelect
             label="Model Artifact"
@@ -147,7 +210,7 @@ export function DatasetReplayView() {
 
         <div className="flex flex-wrap items-center gap-3">
           <NeuButton
-            disabled={!replay || windowIndex <= 0}
+            disabled={loadingReplay || !replay || windowIndex <= 0}
             onClick={() => {
               setIsPlaying(false)
               setWindowIndex((i) => Math.max(0, i - 1))
@@ -158,14 +221,14 @@ export function DatasetReplayView() {
           </NeuButton>
           <NeuButton
             variant="primary"
-            disabled={!replay || replay.windows.length === 0}
+            disabled={loadingReplay || !replay || replay.windows.length === 0}
             onClick={() => setIsPlaying((p) => !p)}
           >
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
             {isPlaying ? 'Pause' : 'Play'}
           </NeuButton>
           <NeuButton
-            disabled={!replay || windowIndex >= replay.windows.length - 1}
+            disabled={loadingReplay || !replay || windowIndex >= replay.windows.length - 1}
             onClick={() => {
               setIsPlaying(false)
               setWindowIndex((i) => Math.min((replay?.windows.length ?? 1) - 1, i + 1))
@@ -174,58 +237,57 @@ export function DatasetReplayView() {
             Next
             <SkipForward className="w-4 h-4" />
           </NeuButton>
-          {replay && (
-            <span className="text-xs text-[#737B8C] ml-2">
-              Window {windowIndex + 1} of {replay.windows.length} ({replay.activity})
-            </span>
-          )}
         </div>
       </NeuCard>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <NeuStatCard
-          label="Current Window"
-          value={currentWindow ? `[${currentWindow.unit_start}, ${currentWindow.unit_end})` : null}
-          hint="Packet range"
-        />
-        <NeuStatCard
-          label="Predicted vs True Label"
-          value={
-            currentWindow
-              ? `${currentWindow.predicted_label === 1 ? 'Fall' : 'Non-Fall'} / ${currentWindow.true_label === 1 ? 'Fall' : 'Non-Fall'}`
-              : null
-          }
-          hint="Binary Fall (1) / Non-Fall (0)"
-        />
-        <NeuStatCard
-          label="Decision Score"
-          value={currentWindow ? currentWindow.decision_score.toFixed(4) : null}
-          hint="LinearSVC signed distance (threshold = 0)"
-        />
-      </div>
 
       <NeuCard
         title="Window Decision-Score Timeline"
         subtitle="Held-out window predictions across the selected recording"
       >
-        {!replay ? (
-          <PendingDataState heightClass="h-60" />
+        {loadingReplay || !replay ? (
+          <PendingDataState
+            heightClass="h-60"
+            message={
+              loadingReplay
+                ? 'Loading recording windows...'
+                : 'Select a participant and recording to inspect window predictions.'
+            }
+          />
+        ) : replay.windows.length === 0 ? (
+          <PendingDataState heightClass="h-60" message="No windows available for this recording." />
         ) : (
-          <div className="h-60 w-full">
+          <div className="h-60 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={timelineData} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E5ED" />
-                <XAxis dataKey="window" tick={{ fill: '#737B8C', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#737B8C', fontSize: 11 }} />
-                <Tooltip />
-                <ReferenceLine y={0} stroke="#737B8C" strokeDasharray="4 4" />
+              <LineChart data={timelineData} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F1F3F7" vertical={false} />
+                <XAxis
+                  dataKey="window"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#6B7280', fontSize: 11 }}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#6B7280', fontSize: 11 }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #E5E7EB',
+                    borderRadius: '12px',
+                    boxShadow: '0 8px 24px rgba(17, 24, 39, 0.08)',
+                    fontSize: '12px',
+                  }}
+                />
+                <ReferenceLine y={0} stroke="#6B7280" strokeDasharray="4 4" />
                 <Line
                   type="monotone"
                   dataKey="score"
                   name="Decision Score"
-                  stroke="#3369B9"
+                  stroke="#2563EB"
                   strokeWidth={2}
-                  dot={{ r: 3 }}
+                  dot={{ r: 3, fill: '#2563EB' }}
                 />
               </LineChart>
             </ResponsiveContainer>

@@ -9,8 +9,8 @@ import type {
   ReplayRecordingResponse,
 } from '../types/dashboard'
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url)
+async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, { signal })
   const payload = await res.json().catch(() => ({}))
   if (!res.ok) {
     const msg =
@@ -23,22 +23,25 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 export const apiClient = {
-  getHealth: () => fetchJson<HealthStatus>('/api/health'),
-  getOverview: () => fetchJson<OverviewResponse>('/api/overview'),
-  getDataset: () => fetchJson<DatasetResponse>('/api/dataset'),
-  getEvaluation: () => fetchJson<EvaluationResponse>('/api/evaluation'),
-  getParticipants: () => fetchJson<ParticipantsResponse>('/api/participants'),
-  getErrorAnalysis: () => fetchJson<ErrorAnalysisResponse>('/api/error-analysis'),
-  getReplayRecordings: (model: 'baseline' | 'tuned') =>
+  getHealth: (signal?: AbortSignal) => fetchJson<HealthStatus>('/api/health', signal),
+  getOverview: (signal?: AbortSignal) => fetchJson<OverviewResponse>('/api/overview', signal),
+  getDataset: (signal?: AbortSignal) => fetchJson<DatasetResponse>('/api/dataset', signal),
+  getEvaluation: (signal?: AbortSignal) => fetchJson<EvaluationResponse>('/api/evaluation', signal),
+  getParticipants: (signal?: AbortSignal) => fetchJson<ParticipantsResponse>('/api/participants', signal),
+  getErrorAnalysis: (signal?: AbortSignal) => fetchJson<ErrorAnalysisResponse>('/api/error-analysis', signal),
+  getReplayRecordings: (model: 'baseline' | 'tuned', signal?: AbortSignal) =>
     fetchJson<{ model: 'baseline' | 'tuned'; recordings: ReplayRecordingItem[] }>(
       `/api/replay/recordings?model=${encodeURIComponent(model)}`,
+      signal,
     ),
   getReplayRecording: (
     model: 'baseline' | 'tuned',
     participantId: string,
     recordingId: string,
+    signal?: AbortSignal,
   ) =>
     fetchJson<ReplayRecordingResponse>(
       `/api/replay/recording?model=${encodeURIComponent(model)}&participant_id=${encodeURIComponent(participantId)}&recording_id=${encodeURIComponent(recordingId)}`,
+      signal,
     ),
 }

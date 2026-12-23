@@ -31,20 +31,20 @@ export function NeuCard({
     <section className={`neu-raised p-6 ${className}`}>
       {(title || subtitle || action) && (
         <header className="flex flex-wrap items-start justify-between gap-3 mb-5">
-          <div className="flex items-start gap-2.5">
-            {icon && <span className="text-[#3369B9] mt-0.5">{icon}</span>}
-            <div>
+          <div className="flex items-start gap-2.5 min-w-0">
+            {icon && <span className="text-[#2563EB] mt-0.5 shrink-0">{icon}</span>}
+            <div className="min-w-0">
               {title && (
-                <h2 className="text-[15px] font-semibold text-[#252B3A] tracking-tight">
+                <h2 className="text-[15px] font-semibold text-[#111827] tracking-tight">
                   {title}
                 </h2>
               )}
               {subtitle && (
-                <p className="text-xs text-[#737B8C] mt-0.5">{subtitle}</p>
+                <p className="text-xs text-[#6B7280] mt-0.5">{subtitle}</p>
               )}
             </div>
           </div>
-          {action && <div>{action}</div>}
+          {action && <div className="shrink-0">{action}</div>}
         </header>
       )}
       {children}
@@ -56,34 +56,186 @@ interface NeuStatCardProps {
   label: string
   value?: string | number | null
   hint?: string
+  badge?: string
   icon?: ReactNode
+  featured?: boolean
+  iconTone?: 'dark' | 'blue'
 }
 
-export function NeuStatCard({ label, value, hint, icon }: NeuStatCardProps) {
+export function NeuStatCard({
+  label,
+  value,
+  hint,
+  badge,
+  icon,
+  featured = false,
+  iconTone = 'dark',
+}: NeuStatCardProps) {
   const hasValue = value !== undefined && value !== null
+
+  if (featured) {
+    return (
+      <div className="rounded-2xl bg-[#2563EB] text-white p-5 flex flex-col justify-between gap-4 shadow-[0_6px_18px_rgba(37,99,235,0.22)]">
+        <div className="flex items-start justify-between gap-3">
+          <span className="text-[13px] font-medium text-white/90">{label}</span>
+          {icon && (
+            <span className="w-10 h-10 rounded-full bg-white text-[#2563EB] flex items-center justify-center shrink-0">
+              {icon}
+            </span>
+          )}
+        </div>
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {hasValue ? (
+              <p className="text-[28px] leading-tight font-bold tabular-nums">{value}</p>
+            ) : (
+              <p className="text-sm font-medium text-white/80">Loading...</p>
+            )}
+            {badge && (
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-medium text-white">
+                {badge}
+              </span>
+            )}
+          </div>
+          {hint && <p className="text-xs text-white/80 mt-2">{hint}</p>}
+        </div>
+      </div>
+    )
+  }
+
+  const iconCircleClass =
+    iconTone === 'blue'
+      ? 'bg-[#2563EB] text-white'
+      : 'bg-[#111827] text-white'
+
   return (
-    <div className="neu-raised rounded-2xl p-5 flex flex-col justify-between gap-3 transition-shadow duration-200">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#707789]">
-          {label}
-        </span>
+    <div className="neu-raised p-5 flex flex-col justify-between gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <span className="text-[13px] font-medium text-[#6B7280]">{label}</span>
         {icon && (
-          <span className="rounded-xl bg-[#E8E8F0] p-2 text-[#3369B9]">
+          <span
+            className={`w-10 h-10 rounded-full ${iconCircleClass} flex items-center justify-center shrink-0`}
+          >
             {icon}
           </span>
         )}
       </div>
       <div>
-        {hasValue ? (
-          <p className="text-2xl font-bold text-[#252B3A]">{value}</p>
-        ) : (
-          <p className="text-sm font-medium text-[#707789] italic">
-            Data integration pending
-          </p>
-        )}
-        {hint && <p className="text-xs text-[#707789] mt-1">{hint}</p>}
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {hasValue ? (
+            <p className="text-[26px] leading-tight font-bold text-[#111827] tabular-nums">
+              {value}
+            </p>
+          ) : (
+            <p className="text-sm font-medium text-[#6B7280]">Loading...</p>
+          )}
+          {badge && (
+            <span className="rounded-full bg-[#F1F3F7] px-2 py-0.5 text-[11px] font-medium text-[#2563EB]">
+              {badge}
+            </span>
+          )}
+        </div>
+        {hint && <p className="text-xs text-[#6B7280] mt-2">{hint}</p>}
       </div>
     </div>
+  )
+}
+
+interface SegmentedGaugeCardProps {
+  title: string
+  subtitle?: string
+  percentage: number | null | undefined
+  centerLabel: string
+  leftTile: { label: string; value: string }
+  rightTile: { label: string; value: string }
+}
+
+export function SegmentedGaugeCard({
+  title,
+  subtitle,
+  percentage,
+  centerLabel,
+  leftTile,
+  rightTile,
+}: SegmentedGaugeCardProps) {
+  const totalSegments = 14
+  const clamped =
+    percentage !== null && percentage !== undefined
+      ? Math.max(0, Math.min(100, percentage))
+      : 0
+  const activeCount = Math.round((clamped / 100) * totalSegments)
+
+  // Compute 14 arc segments from 180deg (left) to 0deg (right).
+  const cx = 110
+  const cy = 104
+  const rInner = 64
+  const rOuter = 94
+  const gapDeg = 3.2
+  const spanDeg = 180 / totalSegments
+
+  const segments = Array.from({ length: totalSegments }, (_, i) => {
+    const startDeg = 180 - i * spanDeg - gapDeg / 2
+    const endDeg = 180 - (i + 1) * spanDeg + gapDeg / 2
+    const toRad = (deg: number) => (deg * Math.PI) / 180
+    const x1o = cx + rOuter * Math.cos(toRad(startDeg))
+    const y1o = cy - rOuter * Math.sin(toRad(startDeg))
+    const x2o = cx + rOuter * Math.cos(toRad(endDeg))
+    const y2o = cy - rOuter * Math.sin(toRad(endDeg))
+    const x2i = cx + rInner * Math.cos(toRad(endDeg))
+    const y2i = cy - rInner * Math.sin(toRad(endDeg))
+    const x1i = cx + rInner * Math.cos(toRad(startDeg))
+    const y1i = cy - rInner * Math.sin(toRad(startDeg))
+    const d = [
+      `M ${x1o.toFixed(2)} ${y1o.toFixed(2)}`,
+      `A ${rOuter} ${rOuter} 0 0 1 ${x2o.toFixed(2)} ${y2o.toFixed(2)}`,
+      `L ${x2i.toFixed(2)} ${y2i.toFixed(2)}`,
+      `A ${rInner} ${rInner} 0 0 0 ${x1i.toFixed(2)} ${y1i.toFixed(2)}`,
+      'Z',
+    ].join(' ')
+    return { d, active: i < activeCount }
+  })
+
+  return (
+    <NeuCard title={title} subtitle={subtitle} className="flex flex-col justify-between">
+      <div className="flex flex-col items-center justify-center my-1">
+        <div className="relative w-full max-w-[220px]">
+          <svg viewBox="0 0 220 120" className="w-full h-auto overflow-visible">
+            {segments.map((seg, idx) => (
+              <path
+                key={idx}
+                d={seg.d}
+                fill={seg.active ? '#2563EB' : '#DCE7FA'}
+              />
+            ))}
+          </svg>
+          <div className="absolute inset-x-0 bottom-1 text-center">
+            <p className="text-[26px] font-bold text-[#111827] tabular-nums leading-none">
+              {percentage !== null && percentage !== undefined
+                ? `${percentage.toFixed(1)}%`
+                : 'N/A'}
+            </p>
+            <p className="text-[11px] font-medium text-[#6B7280] mt-1">
+              {centerLabel}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 mt-4">
+        <div className="neu-inset p-3.5">
+          <p className="text-[11px] font-medium text-[#6B7280]">{leftTile.label}</p>
+          <p className="text-base font-bold text-[#111827] tabular-nums mt-1">
+            {leftTile.value}
+          </p>
+        </div>
+        <div className="neu-inset p-3.5">
+          <p className="text-[11px] font-medium text-[#6B7280]">{rightTile.label}</p>
+          <p className="text-base font-bold text-[#111827] tabular-nums mt-1">
+            {rightTile.value}
+          </p>
+        </div>
+      </div>
+    </NeuCard>
   )
 }
 
@@ -105,13 +257,11 @@ export function NeuButton({
   type = 'button',
 }: NeuButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+    'inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
   const styles =
     variant === 'primary'
-      ? 'bg-[#3369B9] text-white hover:bg-[#2a589c]'
-      : variant === 'inset'
-        ? 'bg-[#F4F4F9] border border-[#E5E5ED] text-[#3369B9]'
-        : 'bg-[#F4F4F9] border border-[#E5E5ED] text-[#252B3A] hover:text-[#3369B9]'
+      ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
+      : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111827] hover:bg-[#F8F9FC]'
 
   return (
     <button
@@ -141,13 +291,13 @@ export function NeuSelect({
   disabled = false,
 }: NeuSelectProps) {
   return (
-    <label className="flex flex-col gap-1.5 text-xs font-semibold text-[#707789]">
+    <label className="flex flex-col gap-1.5 text-xs font-medium text-[#6B7280]">
       <span>{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className="neu-inset rounded-xl px-3 py-2.5 text-sm font-medium text-[#252B3A] outline-none focus:ring-2 focus:ring-[#3369B9]/40 disabled:opacity-60"
+        className="rounded-xl bg-[#F8F9FC] border border-[#E5E7EB] px-3 py-2 text-sm font-medium text-[#111827] outline-none focus:ring-2 focus:ring-[#2563EB]/30 disabled:opacity-60"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -172,7 +322,7 @@ export function PendingDataState({
     <div
       className={`neu-inset ${heightClass} p-6 flex flex-col items-center justify-center text-center gap-2`}
     >
-      <p className="text-sm font-medium text-[#252B3A]">{message}</p>
+      <p className="text-sm font-medium text-[#6B7280]">{message}</p>
     </div>
   )
 }
@@ -183,9 +333,9 @@ interface ApiErrorBannerProps {
 
 export function ApiErrorBanner({ error }: ApiErrorBannerProps) {
   return (
-    <div className="neu-raised p-4 border-l-4 border-[#3369B9] text-sm text-[#252B3A]">
+    <div className="neu-raised p-4 border-l-4 border-[#2563EB] text-sm text-[#111827]">
       <p className="font-semibold">Failed to load API data</p>
-      <p className="text-xs text-[#737B8C] mt-0.5">{error}</p>
+      <p className="text-xs text-[#6B7280] mt-0.5">{error}</p>
     </div>
   )
 }
@@ -196,6 +346,8 @@ interface NeuBarChartCardProps {
   data?: ChartDatum[]
   primaryLabel?: string
   secondaryLabel?: string
+  action?: ReactNode
+  className?: string
 }
 
 export function NeuBarChartCard({
@@ -204,34 +356,52 @@ export function NeuBarChartCard({
   data,
   primaryLabel = 'Value',
   secondaryLabel,
+  action,
+  className = '',
 }: NeuBarChartCardProps) {
   return (
-    <NeuCard title={title} subtitle={subtitle}>
+    <NeuCard title={title} subtitle={subtitle} action={action} className={className}>
       {!data || data.length === 0 ? (
-        <PendingDataState heightClass="h-60" />
+        <PendingDataState heightClass="h-64" />
       ) : (
-        <div className="h-60 w-full">
+        <div className="h-64 w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#C3C3CE" opacity={0.6} />
-              <XAxis dataKey="name" tick={{ fill: '#707789', fontSize: 12 }} />
-              <YAxis tick={{ fill: '#707789', fontSize: 12 }} />
+            <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#F1F3F7" vertical={false} />
+              <XAxis
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#6B7280', fontSize: 12 }}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#6B7280', fontSize: 12 }}
+              />
               <Tooltip
+                cursor={{ fill: '#F8F9FC' }}
                 contentStyle={{
-                  backgroundColor: '#E0E0EA',
-                  border: 'none',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E5E7EB',
                   borderRadius: '12px',
-                  boxShadow: '4px 4px 10px #C3C3CE, -4px -4px 10px #FFFFFF',
-                  color: '#252B3A',
+                  boxShadow: '0 8px 24px rgba(17, 24, 39, 0.08)',
+                  color: '#111827',
+                  fontSize: '12px',
                 }}
               />
-              <Bar dataKey="value" name={primaryLabel} fill="#3369B9" radius={[6, 6, 0, 0]} />
+              <Bar
+                dataKey="value"
+                name={primaryLabel}
+                fill="#2563EB"
+                radius={[8, 8, 0, 0]}
+              />
               {secondaryLabel && (
                 <Bar
                   dataKey="secondary"
                   name={secondaryLabel}
-                  fill="#ABBEDA"
-                  radius={[6, 6, 0, 0]}
+                  fill="#DCE7FA"
+                  radius={[8, 8, 0, 0]}
                 />
               )}
             </BarChart>

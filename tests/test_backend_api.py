@@ -210,13 +210,17 @@ def test_missing_malformed_and_invalid_requests(tmp_path: Path) -> None:
     (tmp_path / "dataset" / "dataset_inspection.json").unlink()
     assert client.get("/api/dataset").status_code == 404
 
-    # Malformed JSON -> 500
+    # Malformed JSON -> 500 without leaking internal tracebacks/paths
     (tmp_path / "evaluation" / "evaluation_report.json").write_text("{bad json", encoding="utf-8")
-    assert client.get("/api/evaluation").status_code == 500
+    malformed_resp = client.get("/api/evaluation")
+    assert malformed_resp.status_code == 500
+    assert malformed_resp.get_json() == {"error": "Malformed project artifact"}
 
-    # Malformed CSV -> 500
+    # Malformed CSV -> 500 without leaking internal tracebacks/paths
     (tmp_path / "baseline" / "predictions.csv").write_text("col1,col2\n1,2\n", encoding="utf-8")
-    assert client.get("/api/replay/recordings?model=baseline").status_code == 500
+    csv_resp = client.get("/api/replay/recordings?model=baseline")
+    assert csv_resp.status_code == 500
+    assert csv_resp.get_json() == {"error": "Malformed project artifact"}
 
 
 def test_real_outputs_endpoints_match_artifacts() -> None:

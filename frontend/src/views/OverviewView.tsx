@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Cpu, Database, Layers, ShieldCheck } from 'lucide-react'
 import { apiClient } from '../api/client'
-import { ApiErrorBanner, NeuCard, NeuStatCard, PendingDataState } from '../components/ui/NeuComponents'
-import type { OverviewResponse } from '../types/dashboard'
+import {
+  ApiErrorBanner,
+  NeuBarChartCard,
+  NeuCard,
+  NeuStatCard,
+  PendingDataState,
+  SegmentedGaugeCard,
+} from '../components/ui/NeuComponents'
+import type { ChartDatum, OverviewResponse } from '../types/dashboard'
 
 const PIPELINE_STEPS = [
   { title: 'Raw CSI', detail: '104 values / packet' },
@@ -22,155 +29,181 @@ export function OverviewView() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    apiClient.getOverview().then(setData).catch((err: Error) => setError(err.message))
+    const controller = new AbortController()
+    apiClient
+      .getOverview(controller.signal)
+      .then(setData)
+      .catch((err: Error) => {
+        if (err.name !== 'AbortError') setError(err.message)
+      })
+    return () => controller.abort()
   }, [])
 
-  const tunedMacro =
-    data?.tuned.baseline_comparison?.summary_metrics?.window_participant_macro_balanced_accuracy?.tuned
+  const sm = data?.tuned.baseline_comparison?.summary_metrics
+  const baselineMacroVal = data?.baseline.window_level_participant_macro?.balanced_accuracy
+  const tunedMacroVal = sm?.window_participant_macro_balanced_accuracy?.tuned
+
+  const performanceChartData: ChartDatum[] | undefined = sm
+    ? [
+        {
+          name: 'Win Pooled',
+          value: Number(((sm.window_pooled_balanced_accuracy?.baseline ?? 0) * 100).toFixed(2)),
+          secondary: Number(((sm.window_pooled_balanced_accuracy?.tuned ?? 0) * 100).toFixed(2)),
+        },
+        {
+          name: 'Win Macro',
+          value: Number(
+            ((sm.window_participant_macro_balanced_accuracy?.baseline ?? 0) * 100).toFixed(2),
+          ),
+          secondary: Number(
+            ((sm.window_participant_macro_balanced_accuracy?.tuned ?? 0) * 100).toFixed(2),
+          ),
+        },
+        {
+          name: 'Rec Majority',
+          value: Number(
+            (
+              (sm.recording_majority_vote_participant_macro_balanced_accuracy?.baseline ?? 0) * 100
+            ).toFixed(2),
+          ),
+          secondary: Number(
+            (
+              (sm.recording_majority_vote_participant_macro_balanced_accuracy?.tuned ?? 0) * 100
+            ).toFixed(2),
+          ),
+        },
+        {
+          name: 'Rec Mean',
+          value: Number(
+            (
+              (sm.recording_mean_score_participant_macro_balanced_accuracy?.baseline ?? 0) * 100
+            ).toFixed(2),
+          ),
+          secondary: Number(
+            (
+              (sm.recording_mean_score_participant_macro_balanced_accuracy?.tuned ?? 0) * 100
+            ).toFixed(2),
+          ),
+        },
+      ]
+    : undefined
 
   return (
     <div className="space-y-6">
       {error && <ApiErrorBanner error={error} />}
 
+      {/* Top 4 KPI Cards (1 Featured Blue + 3 White) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <NeuStatCard
+          featured
           label="Total Recordings"
           value={data ? data.dataset.total_csv_recordings.toLocaleString() : null}
+          badge={data ? `${data.dataset.binary_recordings.fall} Fall` : undefined}
           icon={<Database className="w-4 h-4" />}
-          hint="WiFall dataset recordings"
+          hint={data ? `${data.dataset.total_packet_rows.toLocaleString()} CSI packets` : undefined}
         />
         <NeuStatCard
           label="Participants"
           value={data ? data.dataset.participant_count : null}
+          iconTone="dark"
           icon={<Layers className="w-4 h-4" />}
-          hint="Leave-One-Participant-Out"
+          hint="Leave-One-Participant-Out folds"
         />
         <NeuStatCard
-          label="Baseline Macro Bal. Acc."
-          value={data ? pct(data.baseline.window_level_participant_macro?.balanced_accuracy) : null}
+          label="Baseline Window Macro"
+          value={data ? pct(baselineMacroVal) : null}
+          iconTone="blue"
           icon={<Cpu className="w-4 h-4" />}
-          hint="Window-level participant macro"
+          hint={
+            data
+              ? `Pooled: ${pct(data.baseline.window_level_pooled?.balanced_accuracy)}`
+              : undefined
+          }
         />
         <NeuStatCard
-          label="Tuned Macro Bal. Acc."
-          value={data ? pct(tunedMacro) : null}
+          label="Tuned Window Macro"
+          value={data ? pct(tunedMacroVal) : null}
+          iconTone="blue"
           icon={<ShieldCheck className="w-4 h-4" />}
-          hint="Nested GroupKFold LinearSVC"
+          hint={
+            sm?.window_participant_macro_balanced_accuracy?.diff !== null &&
+            sm?.window_participant_macro_balanced_accuracy?.diff !== undefined
+              ? `Diff vs baseline: ${(sm.window_participant_macro_balanced_accuracy.diff * 100).toFixed(2)}%`
+              : undefined
+          }
         />
       </div>
 
-      <NeuCard
-        title="Project Introduction & Objective"
-        subtitle="Academic demonstration of leakage-safe WiFi CSI binary fall detection"
-      >
-        <p className="text-sm text-[#252B3A] leading-relaxed">
-          WiFall Sentinel demonstrates a reproducible, participant-aware Support Vector Machine
-          (LinearSVC) pipeline for binary fall detection (<strong>Fall</strong> vs{' '}
-          <strong>Non-Fall</strong>: Jump, sit, stand, walk) using Channel State Information (CSI)
-          recordings. All evaluations use Leave-One-Participant-Out (LOPO) cross-validation with
-          strictly train-only <code className="text-[#3369B9]">StandardScaler</code> fitting.
-        </p>
-      </NeuCard>
+      {/* Main Asymmetric 8/4 Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <NeuBarChartCard
+          className="lg:col-span-8"
+          title="Baseline vs Tuned Balanced Accuracy (%)"
+          subtitle="Held-out LOPO evaluation across window and recording aggregation units"
+          data={performanceChartData}
+          primaryLabel="Baseline (%)"
+          secondaryLabel="Tuned (%)"
+        />
+        <div className="lg:col-span-4">
+          <SegmentedGaugeCard
+            title="Baseline Window Balance"
+            subtitle="Equal participant weight (10 folds)"
+            percentage={
+              baselineMacroVal !== null && baselineMacroVal !== undefined
+                ? baselineMacroVal * 100
+                : null
+            }
+            centerLabel="Participant Macro"
+            leftTile={{
+              label: 'Baseline Pooled',
+              value: data ? pct(data.baseline.window_level_pooled?.balanced_accuracy) : 'N/A',
+            }}
+            rightTile={{
+              label: 'Evaluated Windows',
+              value: data ? data.baseline.prediction_count.toLocaleString() : 'N/A',
+            }}
+          />
+        </div>
+      </div>
 
+      {/* Bottom Pipeline & Experiment Summary */}
       <NeuCard
-        title="ML Pipeline Architecture"
-        subtitle="Recording-boundary-safe windowing and leakage-free LOPO evaluation"
+        title="Leakage-Safe ML Pipeline Architecture"
+        subtitle="Recording-boundary-safe windowing and train-only StandardScaler fitting"
       >
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           {PIPELINE_STEPS.map((step, idx) => (
             <div key={step.title} className="flex items-center gap-3 flex-1">
               <div className="neu-inset p-4 flex-1 text-center">
-                <p className="text-xs font-bold text-[#3369B9] uppercase tracking-wider">
+                <p className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">
                   Step {idx + 1}
                 </p>
-                <p className="text-sm font-semibold text-[#252B3A] mt-1">
-                  {step.title}
-                </p>
-                <p className="text-xs text-[#737B8C] mt-0.5">{step.detail}</p>
+                <p className="text-sm font-semibold text-[#111827] mt-1">{step.title}</p>
+                <p className="text-xs text-[#6B7280] mt-0.5">{step.detail}</p>
               </div>
               {idx < PIPELINE_STEPS.length - 1 && (
-                <ArrowRight className="hidden lg:block w-4 h-4 text-[#737B8C] shrink-0" />
+                <ArrowRight className="hidden lg:block w-4 h-4 text-[#6B7280] shrink-0" />
               )}
             </div>
           ))}
         </div>
+        {data && (
+          <div className="mt-4 pt-4 border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-3 text-xs text-[#6B7280]">
+            <span>
+              Selected C across 10 outer folds:{' '}
+              <strong className="text-[#111827]">
+                {Object.entries(data.tuned.selected_c_distribution)
+                  .map(([c, n]) => `C=${c} (${n})`)
+                  .join(', ')}
+              </strong>
+            </span>
+            <span>
+              Activities: <strong className="text-[#111827]">{data.dataset.activity_folders.join(', ')}</strong>
+            </span>
+          </div>
+        )}
+        {!data && <PendingDataState heightClass="h-16 mt-4" />}
       </NeuCard>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <NeuCard
-          title="Dataset & Experiment Summary"
-          subtitle="From outputs/dataset/dataset_inspection.json & outputs/baseline/run_summary.json"
-        >
-          {!data ? (
-            <PendingDataState heightClass="h-40" />
-          ) : (
-            <dl className="grid grid-cols-2 gap-4 text-sm">
-              <div className="neu-inset p-3.5">
-                <dt className="text-xs text-[#737B8C]">Total Packet Rows</dt>
-                <dd className="font-semibold text-[#252B3A] mt-0.5">
-                  {data.dataset.total_packet_rows.toLocaleString()}
-                </dd>
-              </div>
-              <div className="neu-inset p-3.5">
-                <dt className="text-xs text-[#737B8C]">Evaluated Windows</dt>
-                <dd className="font-semibold text-[#252B3A] mt-0.5">
-                  {data.baseline.prediction_count.toLocaleString()}
-                </dd>
-              </div>
-              <div className="neu-inset p-3.5">
-                <dt className="text-xs text-[#737B8C]">Binary Recordings</dt>
-                <dd className="font-semibold text-[#252B3A] mt-0.5">
-                  {data.dataset.binary_recordings.fall} Fall / {data.dataset.binary_recordings.non_fall} Non-Fall
-                </dd>
-              </div>
-              <div className="neu-inset p-3.5">
-                <dt className="text-xs text-[#737B8C]">Outer Folds</dt>
-                <dd className="font-semibold text-[#252B3A] mt-0.5">
-                  {data.baseline.fold_count} LOPO folds
-                </dd>
-              </div>
-            </dl>
-          )}
-        </NeuCard>
-
-        <NeuCard
-          title="Model Performance Summary"
-          subtitle="From outputs/evaluation/evaluation_report.json & outputs/tuned/tuning_summary.json"
-        >
-          {!data ? (
-            <PendingDataState heightClass="h-40" />
-          ) : (
-            <dl className="grid grid-cols-2 gap-4 text-sm">
-              <div className="neu-inset p-3.5">
-                <dt className="text-xs text-[#737B8C]">Baseline Window Pooled</dt>
-                <dd className="font-semibold text-[#252B3A] mt-0.5">
-                  {pct(data.baseline.window_level_pooled?.balanced_accuracy)}
-                </dd>
-              </div>
-              <div className="neu-inset p-3.5">
-                <dt className="text-xs text-[#737B8C]">Baseline Window Macro</dt>
-                <dd className="font-semibold text-[#252B3A] mt-0.5">
-                  {pct(data.baseline.window_level_participant_macro?.balanced_accuracy)}
-                </dd>
-              </div>
-              <div className="neu-inset p-3.5">
-                <dt className="text-xs text-[#737B8C]">Tuned Window Macro</dt>
-                <dd className="font-semibold text-[#252B3A] mt-0.5">
-                  {pct(tunedMacro)}
-                </dd>
-              </div>
-              <div className="neu-inset p-3.5">
-                <dt className="text-xs text-[#737B8C]">Selected C Values</dt>
-                <dd className="font-semibold text-[#252B3A] mt-0.5">
-                  {Object.entries(data.tuned.selected_c_distribution)
-                    .map(([c, n]) => `C=${c} (${n})`)
-                    .join(', ')}
-                </dd>
-              </div>
-            </dl>
-          )}
-        </NeuCard>
-      </div>
     </div>
   )
 }

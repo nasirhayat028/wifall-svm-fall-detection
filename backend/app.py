@@ -73,8 +73,12 @@ def create_app(outputs_dir: Path | str | None = None) -> Flask:
         return jsonify({"error": str(exc)}), 404
 
     @app.errorhandler(MalformedArtifactError)
-    def handle_malformed(exc: MalformedArtifactError):
-        return jsonify({"error": str(exc)}), 500
+    def handle_malformed(_exc: MalformedArtifactError):
+        return jsonify({"error": "Malformed project artifact"}), 500
+
+    @app.errorhandler(Exception)
+    def handle_unexpected(_exc: Exception):
+        return jsonify({"error": "Internal server error"}), 500
 
     @app.get("/api/health")
     def health():
